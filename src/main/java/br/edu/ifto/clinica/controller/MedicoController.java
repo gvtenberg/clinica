@@ -18,10 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -56,6 +53,16 @@ public class MedicoController {
         this.passwordEncoder = passwordEncoder;
         this.usuarioRepository = usuarioRepository;
         this.pessoaFisicaRepository = pessoaFisicaRepository;
+    }
+
+    /**
+     * Lista de especialidades para o select do formulário. O método com @ModelAttribute é executado
+     * antes de cada método deste controller e coloca a lista no modelo com o nome "especialidades".
+     * Assim, ela aparece também quando o formulário volta com erro de validação
+     */
+    @ModelAttribute("especialidades")
+    public Medico.Especialidade[] especialidades() {
+        return Medico.Especialidade.values();
     }
 
     /**

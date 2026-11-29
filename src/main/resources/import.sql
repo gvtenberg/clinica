@@ -44,11 +44,11 @@ INSERT INTO paciente (id, nome, cpf, email, telefone, data_nascimento, id_usuari
     (6, 'Lucas Gabriel Santos', '666.777.888-30', 'lucas.santos@email.com', '(63) 99456-7890', '1993-05-27', 8);
 
 -- Médicos: id, nome, cpf, crm, email, telefone, data de nascimento, usuário, valor da consulta, duração em minutos
-INSERT INTO medico (id, nome, cpf, crm, email, telefone, data_nascimento, id_usuario, valor_consulta, duracao_consulta) VALUES
-    (7, 'Roberto Almeida', '777.888.999-41', 'CRM-TO 12345', 'roberto.almeida@clinica.com', '(63) 98888-1111', '1975-04-10', 9, 250.00, 30),
-    (8, 'Juliana Mendes', '888.999.000-78', 'CRM-TO 23456', 'juliana.mendes@clinica.com', '(63) 98888-2222', '1982-08-19', 10, 300.00, 40),
-    (9, 'Marcos Vinicius Ferreira', '999.000.111-12', 'CRM-TO 34567', 'marcos.ferreira@clinica.com', '(63) 98888-3333', '1970-12-03', 11, 280.00, 30),
-    (10, 'Patrícia Ribeiro', '000.111.222-85', 'CRM-TO 45678', 'patricia.ribeiro@clinica.com', '(63) 98888-4444', '1988-06-25', 12, 220.00, 20);
+INSERT INTO medico (id, nome, cpf, crm, email, telefone, data_nascimento, id_usuario, valor_consulta, duracao_consulta, especialidade) VALUES
+    (7, 'Roberto Almeida', '777.888.999-41', 'CRM-TO 12345', 'roberto.almeida@clinica.com', '(63) 98888-1111', '1975-04-10', 9, 250.00, 30, 'CARDIOLOGIA'),
+    (8, 'Juliana Mendes', '888.999.000-78', 'CRM-TO 23456', 'juliana.mendes@clinica.com', '(63) 98888-2222', '1982-08-19', 10, 300.00, 40, 'DERMATOLOGIA'),
+    (9, 'Marcos Vinicius Ferreira', '999.000.111-12', 'CRM-TO 34567', 'marcos.ferreira@clinica.com', '(63) 98888-3333', '1970-12-03', 11, 280.00, 30, 'CARDIOLOGIA'),
+    (10, 'Patrícia Ribeiro', '000.111.222-85', 'CRM-TO 45678', 'patricia.ribeiro@clinica.com', '(63) 98888-4444', '1988-06-25', 12, 220.00, 20, 'PEDIATRIA');
 
 -- Secretários: id, nome, cpf, email, telefone, data de nascimento, usuário
 INSERT INTO secretario (id, nome, cpf, email, telefone, data_nascimento, id_usuario) VALUES

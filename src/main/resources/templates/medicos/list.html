@@ -21,6 +21,7 @@
                 <th>Nome</th>
                 <th>CPF</th>
                 <th>CRM</th>
+                <th>Especialidade</th>
                 <th>Valor (R$)</th>
                 <th>Duração (min)</th>
                 <th>Telefone</th>
@@ -32,6 +33,7 @@
                 <td th:text="${m.nome}"></td>
                 <td th:text="${m.cpf}" class="text-nowrap"></td>
                 <td th:text="${m.crm}" class="text-nowrap"></td>
+                <td th:text="${m.especialidade.descricao}"></td>
                 <td th:text="${#numbers.formatDecimal(m.valorConsulta, 1, 'POINT', 2, 'COMMA')}" class="numero"></td>
                 <td th:text="${m.duracaoConsulta}" class="numero"></td>
                 <td th:text="${m.telefone}" class="text-nowrap"></td>

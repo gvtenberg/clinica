@@ -21,6 +21,38 @@ public class Medico extends PessoaFisica implements Serializable {
     private String crm;
 
     /**
+     * Especialidades atendidas pela clínica. Cada valor guarda o texto exibido nas telas
+     * (descricao), já que o nome do enum não pode ter acento nem espaço
+     */
+    public enum Especialidade {
+        CLINICO_GERAL("Clínico geral"),
+        CARDIOLOGIA("Cardiologia"),
+        DERMATOLOGIA("Dermatologia"),
+        GINECOLOGIA("Ginecologia"),
+        ORTOPEDIA("Ortopedia"),
+        PEDIATRIA("Pediatria"),
+        PSIQUIATRIA("Psiquiatria");
+
+        private final String descricao;
+
+        Especialidade(String descricao) {
+            this.descricao = descricao;
+        }
+
+        public String getDescricao() {
+            return descricao;
+        }
+    }
+
+    /**
+     * Grava o nome da especialidade ("CARDIOLOGIA"), como a situação da Agenda
+     */
+    @NotNull(message = "A especialidade é obrigatória")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Especialidade especialidade;
+
+    /**
      * Valor padrão da consulta deste médico.
      * Ao cadastrar um horário na agenda, o valor é copiado para o horário. Assim,
      * mudar o valor do médico não altera os horários já cadastrados.
@@ -81,6 +113,14 @@ public class Medico extends PessoaFisica implements Serializable {
 
     public Double getValorConsulta() {
         return valorConsulta;
+    }
+
+    public Especialidade getEspecialidade() {
+        return especialidade;
+    }
+
+    public void setEspecialidade(Especialidade especialidade) {
+        this.especialidade = especialidade;
     }
 
     public void setValorConsulta(Double valorConsulta) {

@@ -1,6 +1,7 @@
 package br.edu.ifto.clinica.model.repository;
 
 import br.edu.ifto.clinica.model.entity.Agenda;
+import br.edu.ifto.clinica.model.entity.Medico;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,21 +25,20 @@ public interface AgendaRepository extends JpaRepository<Agenda, Long> {
     Agenda findByMedicoIdAndDataAndHorario(Long idMedico, LocalDate data, LocalTime horario);
 
     /**
-     * Horários de todos os médicos em uma situação, de agora em diante, ou seja,
-     * nos próximos dias ou hoje a partir da hora atual
+     * Horários livres de um período (o mês do calendário), de agora em diante.
+     * Os filtros de médico e de especialidade são opcionais: quando o parâmetro chega nulo,
+     * a condição "is null" é verdadeira e o filtro deixa de valer
      */
     @Query("select a from Agenda a where a.situacao = :situacao " +
+            "and (:idMedico is null or a.medico.id = :idMedico) " +
+            "and (:especialidade is null or a.medico.especialidade = :especialidade) " +
+            "and a.data between :inicio and :fim " +
             "and (a.data > :hoje or (a.data = :hoje and a.horario >= :agora)) " +
-            "order by a.data, a.horario, a.medico.nome")
-    List<Agenda> findFuturos(@Param("situacao") Agenda.Situacao situacao,
-                             @Param("hoje") LocalDate hoje, @Param("agora") LocalTime agora);
-
-    /**
-     * Mesma busca da anterior, mas com os horários de um médico específico
-     */
-    @Query("select a from Agenda a where a.medico.id = :idMedico and a.situacao = :situacao " +
-            "and (a.data > :hoje or (a.data = :hoje and a.horario >= :agora)) " +
-            "order by a.data, a.horario")
-    List<Agenda> findFuturosDoMedico(@Param("idMedico") Long idMedico, @Param("situacao") Agenda.Situacao situacao,
+            "order by a.data, a.medico.nome, a.horario")
+    List<Agenda> findLivresDoPeriodo(@Param("situacao") Agenda.Situacao situacao,
+                                     @Param("idMedico") Long idMedico,
+                                     @Param("especialidade") Medico.Especialidade especialidade,
+                                     @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
                                      @Param("hoje") LocalDate hoje, @Param("agora") LocalTime agora);
+
 }

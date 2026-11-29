@@ -212,3 +212,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     border-radius: 6px;
     box-shadow: none;
 }
+
+/* ===== Calendário da agenda ===== */
+.calendario { table-layout: fixed; min-width: 560px; }
+.calendario th { text-align: center; }
+.calendario td { height: 80px; vertical-align: top; }
+.calendario td.fora-do-mes { background-color: #f3f5f5; }
+.calendario td.hoje .numero-dia { font-weight: bold; color: #0f5c56; }
+.calendario td.dia-escolhido { background-color: #e3f1ef; }

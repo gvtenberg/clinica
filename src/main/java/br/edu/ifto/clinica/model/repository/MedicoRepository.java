@@ -39,4 +39,14 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
      */
     @Query("select medico from Medico medico where medico.usuario.usuario = :login")
     Medico findByLogin(@Param("login") String login);
+
+    /**
+     * Médicos de uma especialidade, em ordem de nome (busca pelo nome do método)
+     */
+    List<Medico> findByEspecialidadeOrderByNome(Medico.Especialidade especialidade);
+
+    /**
+     * Todos os médicos em ordem de nome
+     */
+    List<Medico> findAllByOrderByNome();
 }
