@@ -117,9 +117,9 @@ public class AgendaController {
     }
 
     /**
-     * Exclui um horário. Por link (GET), como nos outros cadastros do projeto
+     * Exclui um horário. Por POST, como os outros Excluir do projeto (exige o token CSRF)
      */
-    @GetMapping("/remove/{id}")
+    @PostMapping("/remove/{id}") // POST: traz mais segurança
     public ModelAndView remove(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
         Agenda agenda = agendaRepository.findById(id).orElse(null);  // null quando o horário não existe
 

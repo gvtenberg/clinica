@@ -90,7 +90,7 @@ public class SecretarioController {
         return new ModelAndView("redirect:/secretarios/list");
     }
 
-    @GetMapping("/remove/{id}")
+    @PostMapping("/remove/{id}") // POST: traz mais segurança
     public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
         Optional<Secretario> secretarioOptional = secretarioRepository.findById(id);
 

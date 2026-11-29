@@ -33,8 +33,10 @@
                     <div class="d-flex align-items-start gap-2">
                         <a class="btn btn-sm btn-outline-editar" th:href="|/consultas/edit/${c.id}|">Editar</a>
                         <!--/* Somente o admin exclui consulta */-->
-                        <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-excluir" th:href="|/consultas/remove/${c.id}|"
-                           th:data-confirmar="|Excluir a consulta de ${c.paciente.nome} em ${c.dataFormatada}? O agendamento volta para AGENDADO.|">Excluir</a>
+                        <form th:action="@{/consultas/remove/{id}(id=${c.id})}" method="post" sec:authorize="hasRole('ADMIN')">
+                            <button type="submit" class="btn btn-sm btn-outline-excluir"
+                                    th:data-confirmar="|Excluir a consulta de ${c.paciente.nome} em ${c.dataFormatada}? O agendamento volta para AGENDADO.|">Excluir</button>
+                        </form>
                     </div>
                 </td>
             </tr>

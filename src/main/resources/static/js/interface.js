@@ -1,7 +1,7 @@
 /**
  * Comportamentos comuns a todas as páginas:
  * 1. As mensagens de sucesso somem sozinhas depois de 5 segundos (as de erro ficam até o usuário fechar)
- * 2. Os botões Excluir abrem a janela de confirmação do Bootstrap, em vez do window.confirm do navegador
+ * 2. Os botões Excluir abrem a janela de confirmação do Bootstrap antes de enviar o formulário (POST)
  * 3. Depois do primeiro clique em enviar, os botões do formulário ficam desativados (evita clique duplo)
  * O objeto bootstrap vem do bootstrap.bundle.min.js, carregado antes no footer.html
  */
@@ -13,25 +13,28 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 5000);
     });
 
-    // 2. Janela de confirmação. Cada link Excluir tem o atributo data-confirmar com a pergunta
+    // 2. Janela de confirmação. Cada botão Excluir tem o atributo data-confirmar com a pergunta
     const janela = document.getElementById('janela-confirmacao');
 
     if (janela !== null) {
         const modal = bootstrap.Modal.getOrCreateInstance(janela);
         const texto = document.getElementById('janela-confirmacao-texto');
-        let destino = null;
+        const botaoConfirmar = document.getElementById('janela-confirmacao-botao');
+        let formulario = null;
 
-        document.querySelectorAll('[data-confirmar]').forEach(function (link) {
-            link.addEventListener('click', function (evento) {
-                evento.preventDefault();      // Não segue o link agora: espera a confirmação
-                destino = link.href;
-                texto.textContent = link.dataset.confirmar;
+        document.querySelectorAll('[data-confirmar]').forEach(function (botao) {
+            botao.addEventListener('click', function (evento) {
+                evento.preventDefault();      // Não envia agora: espera a confirmação
+                formulario = botao.form;      // O formulário (POST) em que o botão está
+                texto.textContent = botao.dataset.confirmar;
+                botaoConfirmar.disabled = false;
                 modal.show();
             });
         });
 
-        document.getElementById('janela-confirmacao-botao').addEventListener('click', function () {
-            window.location.href = destino;
+        botaoConfirmar.addEventListener('click', function () {
+            botaoConfirmar.disabled = true;   // Evita enviar duas vezes
+            formulario.submit();
         });
     }
 

@@ -149,7 +149,7 @@ public class PacienteController {
      * @PathVariable é utilizado quando o valor da variável é passado diretamente na URL.
      * A existência de consultas é verificada antes da exclusão para evitar violação de integridade referencial.
      */
-    @GetMapping("/remove/{id}") // Por que não usar DeleteMapping?
+    @PostMapping("/remove/{id}") // POST: traz mais segurança
     public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
         Optional<Paciente> pacienteOptional = pacienteRepository.findById(id);    // Para evitar erro de ConstraintViolationException quando o paciente a ser excluído possui consulta cadastrada
 

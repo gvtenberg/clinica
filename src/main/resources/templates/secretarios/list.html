@@ -32,8 +32,10 @@
                 <td>
                     <div class="d-flex align-items-start gap-2">
                         <a class="btn btn-sm btn-outline-editar" th:href="|/secretarios/edit/${s.id}|">Editar</a>
-                        <a class="btn btn-sm btn-outline-excluir" th:href="|/secretarios/remove/${s.id}|"
-                           th:data-confirmar="|Excluir o(a) secretário(a) ${s.nome}?|">Excluir</a>
+                        <form th:action="@{/secretarios/remove/{id}(id=${s.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-excluir"
+                                    th:data-confirmar="|Excluir o(a) secretário(a) ${s.nome}?|">Excluir</button>
+                        </form>
                     </div>
                 </td>
             </tr>

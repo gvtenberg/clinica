@@ -140,7 +140,7 @@ public class ConsultaController {
      * para AGENDADO, como se a chegada não tivesse sido registrada. O horário continua ocupado
      * @param id identificador da consulta a ser excluída
      */
-    @GetMapping("/remove/{id}") // Por que não usar DeleteMapping?
+    @PostMapping("/remove/{id}") // POST: traz mais segurança
     public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
         Consulta consulta = consultaRepository.findById(id).orElse(null);
 

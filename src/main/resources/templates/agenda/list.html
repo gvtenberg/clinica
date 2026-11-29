@@ -34,9 +34,10 @@
                     <div class="d-flex align-items-start gap-2">
                         <a class="btn btn-sm btn-outline-consultas" th:href="@{/agendamentos/form/{id}(id=${a.id})}"
                            sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Agendar</a>
-                        <a class="btn btn-sm btn-outline-excluir" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
-                           th:href="|/agenda/remove/${a.id}|"
-                           th:data-confirmar="|Excluir o horário de ${a.dataFormatada} às ${#temporals.format(a.horario, 'HH:mm')} (${a.medico.nome})?|">Excluir</a>
+                        <form th:action="@{/agenda/remove/{id}(id=${a.id})}" method="post" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+                            <button type="submit" class="btn btn-sm btn-outline-excluir"
+                                    th:data-confirmar="|Excluir o horário de ${a.dataFormatada} às ${#temporals.format(a.horario, 'HH:mm')} (${a.medico.nome})?|">Excluir</button>
+                        </form>
                     </div>
                 </td>
             </tr>

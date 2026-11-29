@@ -33,8 +33,10 @@
                     <div class="d-flex align-items-start gap-2">
                         <a class="btn btn-sm btn-outline-editar" th:href="|/pacientes/edit/${p.id}|">Editar</a>
                         <!--/* Somente o admin exclui paciente */-->
-                        <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-excluir" th:href="|/pacientes/remove/${p.id}|"
-                           th:data-confirmar="|Excluir o(a) paciente ${p.nome}?|">Excluir</a>
+                        <form th:action="@{/pacientes/remove/{id}(id=${p.id})}" method="post" sec:authorize="hasRole('ADMIN')">
+                            <button type="submit" class="btn btn-sm btn-outline-excluir"
+                                    th:data-confirmar="|Excluir o(a) paciente ${p.nome}?|">Excluir</button>
+                        </form>
                         <a class="btn btn-sm btn-outline-consultas" th:href="|/consultas/paciente/${p.id}|">Consultas</a>
                     </div>
                 </td>
