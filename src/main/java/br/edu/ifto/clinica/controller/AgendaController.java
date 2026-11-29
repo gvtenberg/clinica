@@ -4,23 +4,23 @@ import br.edu.ifto.clinica.model.entity.Agenda;
 import br.edu.ifto.clinica.model.entity.Medico;
 import br.edu.ifto.clinica.model.repository.AgendaRepository;
 import br.edu.ifto.clinica.model.repository.MedicoRepository;
-import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.ModelMap;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.*;
 
 /**
@@ -42,21 +42,16 @@ public class AgendaController {
     }
 
     /**
-     * Abre o formulário de cadastro de horário. O usuário logado é entregue pelo Spring Security
-     * (@AuthenticationPrincipal). Para o médico, o formulário já vem com o seu nome e o seu valor padrão.
-     * Para o secretário e o administrador, vem a lista de médicos
+     * Abre o formulário "Gerar horários", já preenchido com uma sugestão: de hoje até o fim do mês,
+     * de segunda a sexta, das 8h às 12h. O usuário logado é entregue pelo Spring Security (@AuthenticationPrincipal)
      */
     @GetMapping("/form")
-    public ModelAndView form(Agenda agenda, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
-        Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
+    public ModelAndView form(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+        LocalDate hoje = LocalDate.now();
+        List<DayOfWeek> diasUteis = List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
 
-        if (medicoLogado != null) {
-            agenda.setMedico(medicoLogado);
-            agenda.setValor(medicoLogado.getValorConsulta());
-        } else {
-            model.addAttribute("medicos", medicoRepository.findAll());
-        }
-
+        preencheFormulario(model, usuarioLogado, null, hoje, YearMonth.from(hoje).atEndOfMonth(), diasUteis,
+                LocalTime.of(8, 0), LocalTime.of(12, 0), null);
         return new ModelAndView("agenda/form", model);
     }
 
@@ -127,42 +122,105 @@ public class AgendaController {
     }
 
     /**
-     * Salva um novo horário. Quando o usuário logado é médico, o horário é sempre dele, mesmo que
-     * outro médico seja enviado no formulário (por exemplo, alterando a página pelo F12).
-     * A duração é copiada do médico. O valor também, a menos que outro tenha sido digitado
+     * Cria de uma vez os horários de um período: em cada dia escolhido da semana, um horário a cada
+     * "duração da consulta" do médico, do início ao fim da jornada.
+     * Pula os horários que já passaram e os que o médico já tem, e informa quantos criou e quantos pulou.
+     * Os campos chegam por @RequestParam (sem DTO), todos opcionais, para que a falta de um vire mensagem e não erro 400.
+     * Quando o usuário logado é médico, os horários são sempre dele, mesmo que outro médico seja enviado
      */
-    @PostMapping("/save")
-    public ModelAndView save(@Valid Agenda agenda, BindingResult result, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+    @PostMapping("/gerar")
+    public ModelAndView gerar(@RequestParam(required = false) Long medico,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate dataInicio,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate dataFim,
+                              @RequestParam(required = false) List<DayOfWeek> dias,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime horaInicio,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime horaFim,
+                              @RequestParam(required = false) Double valor,
+                              @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
-        Medico medico;
-
+        Medico m;
         if(medicoLogado != null) {
-            medico = medicoLogado; // Se o usuário logado for médico, o horário é dele
-        } else if(agenda.getMedico() == null || agenda.getMedico().getId() == null) {
-            medico = null; // O secretário ou o administrador não escolheu o médico no formulário
+            m = medicoLogado; // Se for um médico locago, o horário é para ele
+        } else if(medico == null) {
+            m = null; // Se o secretário ou admin não escolheu o médico
         } else {
-            medico = medicoRepository.findById(agenda.getMedico().getId()).orElse(null); // Busca no banco o médico escolhido no formulário
+            m = medicoRepository.findById(medico).orElse(null);
         }
-        agenda.setMedico(medico); // Define o médico do horário
 
-        validaHorario(agenda, result);
+        // Verificações antes de criar o calendário
+        List<String> erros = new ArrayList<>();
+        if(m == null)
+            erros.add("Selecione um médico");
 
-        if(result.hasErrors()) {
-            if(medicoLogado ==  null) {
-                model.addAttribute("medicos", medicoRepository.findAll());
+        if(dataInicio == null || dataFim == null)
+            erros.add("Informe a data inicial e a final");
+        else if(dataFim.isBefore(dataInicio))
+            erros.add("A data final deve ser igual ou posterior à data inicial");
+        else if(dataFim.isAfter(dataInicio.plusMonths(6)))
+            erros.add("O período não pode ultrapassar de 6 meses");
+
+        if(dias == null || dias.isEmpty())
+            erros.add("Selecione pelo menos um dia da semana");
+
+        if(horaInicio == null || horaFim == null)
+            erros.add("Informe o horário inicial e o final");
+        else if(horaInicio.isAfter(horaFim))
+            erros.add("A hora de início deve ser anterior à final");
+
+        if(valor != null && valor <=0)
+            erros.add("O valor deve ser maior que zero");
+
+        int criados =0, passados = 0, repetidos = 0;
+        if(erros.isEmpty()){
+            int duracao = m.getDuracaoConsulta();
+            int inicio = horaInicio.toSecondOfDay() / 60; // transforma hora em minutos desde 0h (segundos/60) para facilitar os cálculos
+            int fim = horaFim.toSecondOfDay() / 60;
+
+            for(LocalDate dia = dataInicio; !dia.isAfter(dataFim); dia = dia.plusDays(1)){
+                if(!dias.contains(dia.getDayOfWeek())) // Pula o dia da semana que a clínica não funciona (sábado e domingo, por exemplo)
+                    continue;
+
+                for(int minuto = inicio; minuto+duracao <= fim; minuto += duracao){
+                    LocalTime horario = LocalTime.ofSecondOfDay(minuto * 60);
+
+                    if(LocalDateTime.of(dia, horario).isBefore(LocalDateTime.now()))
+                        passados++;
+                    else if(agendaRepository.findByMedicoIdAndDataAndHorario(m.getId(), dia, horario) != null)
+                        repetidos++;
+                    else {
+                        Agenda a = new Agenda();
+                        a.setMedico(m);
+                        a.setData(dia);
+                        a.setHorario(horario);
+                        a.setValor(valor != null ? valor : m.getValorConsulta());
+                        a.setDuracao(duracao);
+                        a.setSituacao(Agenda.Situacao.DISPONIVEL);
+                        agendaRepository.save(a);
+                        criados++;
+                    }
+                }
             }
+
+            if(criados == 0)
+                erros.add("Nenhum horário foi criado: "+repetidos+" já existiam e "+passados+" já passaram. Confira o período selecionado");
+        }
+
+        if(!erros.isEmpty()){ // Se houver erros, mostre todos de uma vez
+            model.addAttribute("erros", erros);
+            preencheFormulario(model, usuarioLogado, medico, dataInicio, dataFim, dias, horaInicio, horaFim, valor);
             return new ModelAndView("agenda/form", model);
         }
 
-        if(agenda.getValor() == null)
-            agenda.setValor(medico.getValorConsulta()); // Se o campo valor ficou em branco, usa o valor padrão do médico
+        String mensagem = criados + " horário(s) criado(s) para o(a) médico(a) " + m.getNome();
+        if((repetidos + passados) > 0)
+            mensagem += " (pulados: " + repetidos + " que já existiam e " + passados + " no passado)";
 
-        agenda.setDuracao(medico.getDuracaoConsulta());
-        agenda.setSituacao(Agenda.Situacao.DISPONIVEL);
+        attributes.addFlashAttribute("sucesso", mensagem);
 
-        agendaRepository.save(agenda);
-        attributes.addFlashAttribute("sucesso", "Horário do(a) médico(a) " + medico.getNome() + " cadastrado com sucesso!");
-        return new ModelAndView("redirect:/agenda/list");
+        attributes.addAttribute("mes", YearMonth.from(dataInicio).toString());
+        attributes.addAttribute("medico", m.getId());
+        return new ModelAndView("redirect:/agenda/list", model); // Volta para o calendário com o mês atual e médico selecionado
     }
 
     /**
@@ -199,22 +257,29 @@ public class AgendaController {
     }
 
     /**
-     * Verificações que dependem de outros dados (médico, hora atual e banco) e por isso
-     * não podem ser feitas pelas anotações da entidade
+     * Coloca no modelo os valores dos campos do formulário "Gerar horários". É usado ao abrir o formulário
+     * (com a sugestão) e quando ele volta com erro (com o que foi digitado antes), para não repetir o código
      */
-    private void validaHorario(Agenda agenda, BindingResult result) {
-        if (agenda.getMedico() == null) {
-            result.rejectValue("medico.id", "medico.obrigatorio", "Selecione um médico");
-            return;
-        }
+    private void preencheFormulario(ModelMap model, UserDetails usuarioLogado, Long medicoId, LocalDate dataInicio,
+                                    LocalDate dataFim, List<DayOfWeek> dias, LocalTime horaInicio, LocalTime horaFim, Double valor) {
 
-        if (agenda.getData() == null || agenda.getHorario() == null)
-            return; // As mensagens de @NotNull já foram geradas pelo @Valid
+        Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
+        if(medicoLogado != null)
+            model.addAttribute("medicoLogado", medicoLogado); // Se for o próprio médico logado
+        else
+            model.addAttribute("medicos", medicoRepository.findAllByOrderByNome()); // Se for admin ou secretário
 
-        if (LocalDateTime.of(agenda.getData(), agenda.getHorario()).isBefore(LocalDateTime.now()))
-            result.rejectValue("horario", "horario.passado", "Não é possível cadastrar um horário no passado");
+        Map<DayOfWeek, String> diasDaSemana = new LinkedHashMap<>();
+        for(DayOfWeek d : DayOfWeek.values())
+            diasDaSemana.put(d, d.getDisplayName(TextStyle.SHORT, new Locale("pt", "BR")));
 
-        if (agendaRepository.findByMedicoIdAndDataAndHorario(agenda.getMedico().getId(), agenda.getData(), agenda.getHorario()) != null)
-            result.rejectValue("horario", "horario.duplicado", "Este médico já possui um horário nesta data e hora");
+        model.addAttribute("diasDaSemana", diasDaSemana);
+        model.addAttribute("medico", medicoId);
+        model.addAttribute("dataInicio", dataInicio);
+        model.addAttribute("dataFim", dataFim);
+        model.addAttribute("horaInicio", horaInicio);
+        model.addAttribute("horaFim", horaFim);
+        model.addAttribute("valor", valor);
+        model.addAttribute("dias", dias != null ? dias : new ArrayList<DayOfWeek>());
     }
 }

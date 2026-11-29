@@ -9,7 +9,7 @@
     <h1>Horários livres</h1>
 
     <div class="d-flex flex-wrap mb-3 gap-3" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
-        <a class="btn btn-primary" th:href="@{/agenda/form}">Cadastrar horário</a>
+        <a class="btn btn-primary" th:href="@{/agenda/form}">Gerar horários</a>
     </div>
 
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
