@@ -32,6 +32,8 @@
                     <th>Nome</th>
                     <th>CPF</th>
                     <th>CRM</th>
+                    <th>Valor (R$)</th>
+                    <th>Duração (min)</th>
                     <th>Telefone</th>
                     <th>E-mail</th>
                     <th colspan="3">Ações</th>
@@ -41,6 +43,8 @@
                 <td th:text="${m.nome}"></td>
                 <td th:text="${m.cpf}"></td>
                 <td th:text="${m.crm}"></td>
+                <td th:text="${m.valorConsulta}" class="numero"></td>
+                <td th:text="${m.duracaoConsulta}" class="numero"></td>
                 <td th:text="${m.telefone}"></td>
                 <td th:text="${m.email}"></td>
                 <td> <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-editar"

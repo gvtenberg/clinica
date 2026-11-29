@@ -22,6 +22,16 @@
                 <label class="form-label" for="crm">CRM:</label>
                 <input class="form-control" id="crm" type="text" th:field="*{crm}" th:errorclass="is-invalid" placeholder="CRM-TO 1234" required>
             </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="valorConsulta">Valor da consulta (R$):</label>
+                <input class="form-control" id="valorConsulta" type="number" step="0.01" min="0.01" th:field="*{valorConsulta}" th:errorclass="is-invalid" placeholder="250.00" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="duracaoConsulta">Duração da consulta (minutos):</label>
+                <input class="form-control" id="duracaoConsulta" type="number" step="1" min="1" th:field="*{duracaoConsulta}" th:errorclass="is-invalid" placeholder="30" required>
+            </div>
         </div>
 
         <div th:replace="~{fragments/campos :: contato}"></div>
