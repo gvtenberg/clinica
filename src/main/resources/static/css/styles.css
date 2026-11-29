@@ -52,9 +52,14 @@ td a:not(.btn):hover {
 }
 
 /* ===== Formulários ===== */
-.form-control:focus, .form-select:focus {
+.form-control:focus, .form-select:focus, .form-check-input:focus {
     border-color: #0f5c56;
     box-shadow: 0 0 0 0.25rem rgba(15, 92, 86, 0.25);
+}
+
+.form-check-input:checked {
+    background-color: #0f5c56;
+    border-color: #0f5c56;
 }
 
 /* ===== Botões — sobrescrevendo as variáveis do Bootstrap ===== */
@@ -68,6 +73,24 @@ td a:not(.btn):hover {
     --bs-btn-active-color: #ffffff;
     --bs-btn-active-bg: #0b433f;
     --bs-btn-active-border-color: #0b433f;
+    --bs-btn-disabled-color: #ffffff;
+    --bs-btn-disabled-bg: #0f5c56;
+    --bs-btn-disabled-border-color: #0f5c56;
+    --bs-btn-focus-shadow-rgb: 15, 92, 86;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #0f5c56;
+    --bs-btn-border-color: #0f5c56;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: #0f5c56;
+    --bs-btn-hover-border-color: #0f5c56;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #0b433f;
+    --bs-btn-active-border-color: #0b433f;
+    --bs-btn-disabled-color: #0f5c56;
+    --bs-btn-disabled-border-color: #0f5c56;
+    --bs-btn-focus-shadow-rgb: 15, 92, 86;
 }
 
 .btn-outline-editar {
@@ -80,6 +103,9 @@ td a:not(.btn):hover {
     --bs-btn-active-color: #ffffff;
     --bs-btn-active-bg: #7a5100;
     --bs-btn-active-border-color: #7a5100;
+    --bs-btn-disabled-color: #9a6700;
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: #9a6700;
 }
 
 .btn-outline-excluir {
@@ -92,6 +118,9 @@ td a:not(.btn):hover {
     --bs-btn-active-color: #ffffff;
     --bs-btn-active-bg: #8b2419;
     --bs-btn-active-border-color: #8b2419;
+    --bs-btn-disabled-color: #c0392b;
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: #c0392b;
 }
 
 .btn-outline-consultas {
@@ -104,6 +133,9 @@ td a:not(.btn):hover {
     --bs-btn-active-color: #ffffff;
     --bs-btn-active-bg: #0b433f;
     --bs-btn-active-border-color: #0b433f;
+    --bs-btn-disabled-color: #0f5c56;
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: #0f5c56;
 }
 
 .btn:focus-visible {
