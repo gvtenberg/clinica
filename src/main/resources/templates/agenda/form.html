@@ -24,7 +24,7 @@
                 <label class="form-label" for="medico">Médico:</label>
                 <select class="form-select" id="medico" name="medico" required>
                     <option value="" hidden>Selecione um médico...</option>
-                    <option th:each="m : ${medicos}" th:value="${m.id}" th:selected="${m.id == medico}"
+                    <option th:each="m : ${medicos}" th:value="${m.id}" th:selected="${m.id == medico}" th:data-duracao="${m.duracaoConsulta}"
                             th:text="|${m.nome} (R$ ${m.valorConsulta}, ${m.duracaoConsulta} min)|"></option>
                 </select>
             </div>
@@ -32,7 +32,7 @@
             <!--/* O médico logado só vê o próprio nome, e o servidor ignora outro médico enviado */-->
             <div class="col-md-6 mb-3" th:if="${medicoLogado != null}">
                 <label class="form-label" for="nome-medico">Médico:</label>
-                <input class="form-control" id="nome-medico" type="text" disabled
+                <input class="form-control" id="nome-medico" type="text" disabled th:data-duracao="${medicoLogado.duracaoConsulta}"
                        th:value="|${medicoLogado.nome} (${medicoLogado.duracaoConsulta} min por consulta)|">
             </div>
 
@@ -77,8 +77,14 @@
             </div>
         </div>
 
+        <!--/* Prévia calculada pelo JavaScript abaixo, a cada alteração no formulário */-->
+        <div class="alert alert-info" id="previa" aria-live="polite">Preencha o formulário para ver a prévia.</div>
+
         <input class="btn btn-primary" type="submit" value="Gerar horários">
     </form>
+
+    <!--/* Prévia "Serão criados até N horários" (static/js/previa-horarios.js) */-->
+    <script src="/js/previa-horarios.js" defer></script>
 </main>
 </body>
 </html>
