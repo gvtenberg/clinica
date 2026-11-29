@@ -3,6 +3,7 @@ package br.edu.ifto.clinica.model.entity;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,17 +14,6 @@ import java.util.List;
  */
 @Entity
 public class Paciente extends PessoaFisica implements Serializable {
-
-    /**
-     * @OneToMany representa a multiplicidade 1 - 0..* do diagrama de classes: um paciente
-     * pode possuir várias consultas.
-     * O atributo mappedBy indica que esta é a extremidade inversa da associação, ou seja,
-     * a chave estrangeira está na tabela consulta, no atributo paciente da classe Consulta.
-     * O lado que contém a chave estrangeira é chamado de lado dono, e é o único capaz de
-     * gravar a associação. Por isso, alterações feitas nesta coleção não chegam ao banco
-     */
-    @OneToMany(mappedBy = "paciente")
-    private List<Consulta> consultas;
 
     /**
      * Agendamentos deste paciente, inclusive os cancelados (histórico)
@@ -44,11 +34,11 @@ public class Paciente extends PessoaFisica implements Serializable {
     /**
      * @return descrição textual de todas as consultas do paciente.
      * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
-     * A verificação considera tanto lista nula quanto vazia, pois um paciente recuperado
-     * do banco sem consultas apresenta uma lista vazia, e não uma referência nula
+     * getConsultas() nunca devolve null: sem consultas, devolve uma lista vazia
      */
     public String consultas(){
-        if(consultas == null || consultas.isEmpty())
+        List<Consulta> consultas = getConsultas();
+        if(consultas.isEmpty())
             return "O paciente " + getNome() + " não possui consultas cadastradas";
 
         StringBuilder sb = new StringBuilder();
@@ -58,12 +48,18 @@ public class Paciente extends PessoaFisica implements Serializable {
         return sb.toString();
     }
 
+    /**
+     * A consulta não guarda mais o paciente: ela é ligada ao agendamento (Atividade 9).
+     * Por isso a lista é montada a partir dos agendamentos que já viraram consulta
+     * @return consultas do paciente (lista vazia se não houver)
+     */
     public List<Consulta> getConsultas() {
+        List<Consulta> consultas = new ArrayList<>();
+        if(agendamentos != null)
+            for(Agendamento a : agendamentos)
+                if(a.getConsulta() != null)
+                    consultas.add(a.getConsulta());
         return consultas;
-    }
-
-    public void setConsultas(List<Consulta> consultas) {
-        this.consultas = consultas;
     }
 
     public List<Agendamento> getAgendamentos() {

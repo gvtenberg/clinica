@@ -66,8 +66,9 @@ INSERT INTO consulta (id, data, valor, observacao, id_paciente, id_medico) VALUE
     (9, '2026-08-28 08:00:00', 280.00, 'Avaliação de exames', 3, 7),
     (10, '2026-08-28 15:00:00', 320.00, 'Consulta especializada', 5, 9);
 
--- id, médico, data (a partir de hoje), horário, valor, duração em minutos, situação
+-- id, médico, data (relativa a hoje, ou fixa nas consultas antigas), horário, valor, duração em minutos, situação
 -- O horário 5 é de ontem: serve para conferir que horários passados não aparecem na lista
+-- Os horários 8 a 17 são das 10 consultas antigas; o 18 e o 19 são de hoje, para testar Registrar chegada
 INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALUES
     (1, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:00:00', 250.00, 30, 'DISPONIVEL'),
     (2, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:30:00', 250.00, 30, 'DISPONIVEL'),
@@ -75,19 +76,57 @@ INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALU
     (4, 9, DATEADD('DAY', 3, CURRENT_DATE), '09:00:00', 280.00, 30, 'DISPONIVEL'),
     (5, 7, DATEADD('DAY', -1, CURRENT_DATE), '10:00:00', 250.00, 30, 'DISPONIVEL'),
     (6, 7, DATEADD('DAY', 4, CURRENT_DATE), '10:00:00', 250.00, 30, 'AGENDADO'),
-    (7, 8, DATEADD('DAY', 5, CURRENT_DATE), '15:00:00', 300.00, 40, 'AGENDADO');
+    (7, 8, DATEADD('DAY', 5, CURRENT_DATE), '15:00:00', 300.00, 40, 'AGENDADO'),
+    (8, 7, '2026-08-25', '08:00:00', 250.00, 30, 'AGENDADO'),
+    (9, 8, '2026-08-25', '09:30:00', 300.00, 40, 'AGENDADO'),
+    (10, 9, '2026-08-25', '11:00:00', 280.00, 30, 'AGENDADO'),
+    (11, 7, '2026-08-26', '08:30:00', 250.00, 30, 'AGENDADO'),
+    (12, 10, '2026-08-26', '10:00:00', 350.00, 20, 'AGENDADO'),
+    (13, 8, '2026-08-26', '14:00:00', 220.00, 40, 'AGENDADO'),
+    (14, 9, '2026-08-27', '09:00:00', 300.00, 30, 'AGENDADO'),
+    (15, 10, '2026-08-27', '10:30:00', 250.00, 20, 'AGENDADO'),
+    (16, 7, '2026-08-28', '08:00:00', 280.00, 30, 'AGENDADO'),
+    (17, 9, '2026-08-28', '15:00:00', 320.00, 30, 'AGENDADO'),
+    (18, 7, CURRENT_DATE, '23:00:00', 250.00, 30, 'AGENDADO'),
+    (19, 8, CURRENT_DATE, '23:00:00', 300.00, 40, 'AGENDADO');
 
 -- id, horário, paciente, situação, confirmado, motivo do cancelamento
 -- O 3 foi cancelado no horário 3, que voltou a ficar livre: o horário 3 não pode ser excluído (tem histórico)
 INSERT INTO agendamento (id, id_agenda, id_paciente, situacao, confirmado, motivo_cancelamento) VALUES
     (1, 6, 1, 'AGENDADO', false, NULL),
     (2, 7, 2, 'AGENDADO', true, NULL),
-    (3, 3, 3, 'CANCELADO', false, 'Viagem de trabalho');
+    (3, 3, 3, 'CANCELADO', false, 'Viagem de trabalho'),
+    (4, 8, 1, 'REALIZADO', true, NULL),
+    (5, 9, 2, 'REALIZADO', true, NULL),
+    (6, 10, 3, 'REALIZADO', true, NULL),
+    (7, 11, 4, 'REALIZADO', true, NULL),
+    (8, 12, 5, 'REALIZADO', true, NULL),
+    (9, 13, 6, 'REALIZADO', true, NULL),
+    (10, 14, 1, 'REALIZADO', true, NULL),
+    (11, 15, 2, 'REALIZADO', true, NULL),
+    (12, 16, 3, 'REALIZADO', true, NULL),
+    (13, 17, 5, 'REALIZADO', true, NULL),
+    (14, 18, 3, 'AGENDADO', true, NULL),
+    (15, 19, 4, 'AGENDADO', false, NULL);
+
+-- id, agendamento, valor (copiado do horário), observação
+-- As 10 consultas antigas, agora ligadas aos agendamentos 4 a 13 (paciente, médico e data vêm do agendamento)
+INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
+    (1, 4, 250.00, 'Consulta de rotina'),
+    (2, 5, 300.00, 'Acompanhamento clínico'),
+    (3, 6, 280.00, 'Avaliação inicial'),
+    (4, 7, 250.00, 'Retorno médico'),
+    (5, 8, 350.00, 'Consulta especializada'),
+    (6, 9, 220.00, 'Consulta de rotina'),
+    (7, 10, 300.00, 'Acompanhamento clínico'),
+    (8, 11, 250.00, 'Retorno médico'),
+    (9, 12, 280.00, 'Avaliação de exames'),
+    (10, 13, 320.00, 'Consulta especializada');
 
 
 ALTER SEQUENCE pessoa_seq RESTART WITH 12;
 ALTER TABLE consulta ALTER COLUMN id RESTART WITH 11;
-ALTER TABLE agenda ALTER COLUMN id RESTART WITH 8;
-ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE agenda ALTER COLUMN id RESTART WITH 20;
+ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 16;
 ALTER TABLE perfil ALTER COLUMN id RESTART WITH 5;
 ALTER TABLE usuario ALTER COLUMN id RESTART WITH 13;

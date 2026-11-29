@@ -1,10 +1,10 @@
-# Atividade 8 - Sistema de Clínica com Spring Security e usuários no banco de dados
+# Atividade 9 - Sistema de Clínica com agenda de horários, agendamentos e Spring Security
 
 Projeto desenvolvido para a disciplina de Programação Web II do curso de
 Sistemas para Internet do IFTO - _Campus_ Palmas.
 
-Aplicação web para gerenciamento de pacientes, médicos, secretários e
-consultas, com autenticação e controle de acesso por perfil. Utiliza herança
+Aplicação web para gerenciamento de pacientes, médicos, secretários,
+horários, agendamentos e consultas, com autenticação e controle de acesso por perfil. Utiliza herança
 entre entidades JPA, fragmentos HTML do Thymeleaf e Bootstrap 5.
 
 ## Tecnologias
@@ -26,10 +26,10 @@ digitada com o hash BCrypt armazenado.
 | Perfil | Acesso |
 |---|---|
 | Visitante | Somente login e cadastro de paciente |
-| `PACIENTE` | Somente as próprias consultas |
-| `MEDICO` | Somente as próprias consultas |
-| `SECRETARIO` | Consultas, cadastro e edição de pacientes, lista de médicos |
-| `ADMIN` | Tudo do secretário, mais exclusão de pacientes e gerenciamento de médicos e secretários |
+| `PACIENTE` | Horários livres, agendar para si, confirmar e cancelar os seus agendamentos até 24h antes, as próprias consultas |
+| `MEDICO` | Cadastrar e excluir os seus horários, ver os seus agendamentos, registrar a chegada nos seus horários (no dia), as próprias consultas |
+| `SECRETARIO` | Horários de todos os médicos, agendar para qualquer paciente, confirmar e cancelar sempre, registrar a chegada (no dia), editar a observação das consultas, cadastro e edição de pacientes, lista de médicos |
+| `ADMIN` | Tudo do secretário, mais exclusão de consultas e de pacientes e gerenciamento de médicos e secretários |
 
 O paciente pode se cadastrar sozinho e já entra no sistema. Médicos e
 secretários são cadastrados somente pelo administrador. O perfil inicial é
@@ -68,7 +68,7 @@ estrutura vem do `layout.html`.
 
 O item destacado na navbar não é fixo: a classe `NavegacaoControllerAdvice`
 identifica, a partir da URL da requisição, em qual seção da aplicação o
-usuário está (pacientes, médicos, secretários ou consultas) e disponibiliza essa
+usuário está (horários, agendamentos, consultas, pacientes, médicos ou secretários) e disponibiliza essa
 informação para a view através do atributo `paginaAtual`. Como o Thymeleaf
 compartilha o mesmo contexto entre a página principal e os fragmentos que
 ela utiliza, esse valor fica acessível dentro de `header.html` sem precisar
@@ -145,20 +145,31 @@ em tabelas diferentes.
 
 | Entidade | Atributos próprios | Relacionamentos |
 |---|---|---|
-| Paciente | (herda de PessoaFisica) | 1 paciente para 0..* consultas |
-| Medico | crm (herda de PessoaFisica) | 1 médico para 0..* consultas |
-| Consulta | data, valor, observacao | 0..* consultas para 1 paciente e 1 médico |
+| Paciente | (herda de PessoaFisica) | 1 paciente para 0..* agendamentos |
+| Medico | crm, valorConsulta, duracaoConsulta (herda de PessoaFisica) | 1 médico para 0..* horários |
+| Agenda | data, horario, valor, duracao, situacao | 0..* horários para 1 médico; 1 horário para 0..* agendamentos |
+| Agendamento | situacao, confirmado, motivoCancelamento | 0..* agendamentos para 1 horário e 1 paciente |
+| Consulta | valor, observacao | 1 consulta para 1 agendamento |
 | Pessoa | usuario | 1 pessoa para 0..1 usuário (com cascade) |
 | Usuario | perfis | 1..* usuários para 1..* perfis (tabela `usuario_perfil`) |
 
-A entidade `Consulta` é o lado dono das duas associações, ou seja, é na tabela
-`consulta` que ficam as chaves estrangeiras `id_paciente` e `id_medico`.
+A consulta não guarda paciente, médico nem data: ela fica ligada ao
+agendamento (`id_agendamento`, único), e esses dados são buscados por ele
+(agendamento → paciente; agendamento → horário → médico, data e horário).
+Um horário pode ter vários agendamentos porque o cancelado fica no histórico
+e o horário volta a ficar livre.
 
 ## Funcionalidades
 
 - Cadastrar, listar, atualizar e excluir pacientes
 - Cadastrar, listar, atualizar e excluir médicos
-- Cadastrar, listar, atualizar e excluir consultas
+- Cadastrar e excluir horários na agenda dos médicos, com valor e duração
+  copiados do médico; sem horário no passado nem repetido
+- Agendar um horário livre, confirmar a presença e cancelar com motivo
+  (o paciente até 24h antes)
+- Registrar a chegada do paciente no dia, o que cria a consulta
+- Editar a observação da consulta; excluir a consulta (somente o administrador)
+  devolve o agendamento para AGENDADO
 - Cadastrar, listar, atualizar e excluir secretários
 - Criar a conta de acesso junto com o cadastro da pessoa
 - Autocadastro de pacientes, com entrada automática no sistema
@@ -174,7 +185,8 @@ A entidade `Consulta` é o lado dono das duas associações, ou seja, é na tabe
 - Visualizar todas as consultas realizadas por um médico
 - Validação dos formulários com mensagens exibidas ao usuário, incluindo
   validação de formato para telefone, e-mail e CPF
-- Bloqueio da exclusão de pacientes e médicos que possuam consultas cadastradas
+- Bloqueio da exclusão de pacientes e médicos que possuam consultas,
+  agendamentos ou horários, e de horários com histórico
 - Máscaras de digitação para telefone e CPF nos formulários
 - Interface responsiva, reutilizando cabeçalho, navbar e rodapé por meio de
   fragmentos HTML do Thymeleaf
@@ -190,7 +202,8 @@ src/main/java/br/edu/ifto/clinica/
 │                          a seção atual para destacar o item da navbar
 ├── model/
 │   ├── entity/          # Entidades JPA (Pessoa, PessoaFisica, PessoaJuridica,
-│   │                       Paciente, Medico, Secretario, Consulta,
+│   │                       Paciente, Medico, Secretario, Agenda,
+│   │                       Agendamento, Consulta,
 │   │                       Usuario, Perfil)
 │   ├── security/        # Regras de acesso e busca dos usuários para o login
 │   ├── validation/      # Grupos de validação (Cadastro e Edicao)
@@ -203,6 +216,8 @@ src/main/resources/
 │   ├── pacientes/
 │   ├── medicos/
 │   ├── secretarios/
+│   ├── agenda/
+│   ├── agendamentos/
 │   ├── consultas/
 │   ├── error/            # Páginas 403 e 404
 │   ├── home.html

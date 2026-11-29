@@ -1,30 +1,32 @@
 package br.edu.ifto.clinica.controller;
 
+import br.edu.ifto.clinica.model.entity.Agendamento;
 import br.edu.ifto.clinica.model.entity.Consulta;
 import br.edu.ifto.clinica.model.entity.Medico;
 import br.edu.ifto.clinica.model.entity.Paciente;
+import br.edu.ifto.clinica.model.repository.AgendamentoRepository;
 import br.edu.ifto.clinica.model.repository.ConsultaRepository;
 import br.edu.ifto.clinica.model.repository.MedicoRepository;
 import br.edu.ifto.clinica.model.repository.PacienteRepository;
-import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Optional;
-
 /**
- * Controller responsável pelas operações CRUD da entidade Consulta
+ * Controller das consultas.
+ * A partir da Atividade 9 não existe cadastro manual: a consulta é criada ao registrar a chegada
+ * do paciente (método chegada). Na edição, só a observação pode ser alterada.
+ * Somente o administrador exclui, e o agendamento volta para AGENDADO
  *
  * @Controller indica ao Spring que esta classe trata requisições web e devolve nomes de views
  * @RequestMapping define o prefixo comum a todas as URLs mapeadas nesta classe
- * @Transactional garante que as operações do controller sejam executadas em um contexto transacional
+ * @Transactional: criar a consulta e mudar o agendamento para REALIZADO são gravados juntos;
+ * se algo falhar, nenhum dos dois é gravado (o mesmo vale para a exclusão)
  */
 @Transactional
 @Controller
@@ -34,138 +36,127 @@ public class ConsultaController {
     private final ConsultaRepository consultaRepository;
     private final MedicoRepository medicoRepository;
     private final PacienteRepository pacienteRepository;
+    private final AgendamentoRepository agendamentoRepository;
 
     /**
-     * @param consultaRepository repositório de consultas entregue automaticamente pelo Spring
-     * @param medicoRepository repositório de médicos, necessário para preencher o campo de seleção do formulário
-     * @param pacienteRepository repositório de pacientes, necessário para preencher o campo de seleção do formulário.
      * Como a classe possui apenas um construtor, o Spring o utiliza para entregar os
      * repositórios, sem que seja necessário criá-los manualmente com new
      */
-    public ConsultaController(ConsultaRepository consultaRepository, MedicoRepository medicoRepository, PacienteRepository pacienteRepository) {
+    public ConsultaController(ConsultaRepository consultaRepository, MedicoRepository medicoRepository,
+                              PacienteRepository pacienteRepository, AgendamentoRepository agendamentoRepository) {
         this.consultaRepository = consultaRepository;
         this.medicoRepository = medicoRepository;
         this.pacienteRepository = pacienteRepository;
-    }
-
-    /**
-     * @param consulta objeto vazio adicionado automaticamente ao modelo pelo Spring
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view do formulário de cadastro de consultas.
-     * As listas de médicos e de pacientes são enviadas à view para preencher os campos de seleção,
-     * pois a consulta deve estar obrigatoriamente associada a um médico e a um paciente.
-     * A data e o valor recebem conteúdo inicial somente quando se trata de um novo cadastro, identificado pela ausência de identificador no objeto
-     */
-    @GetMapping("/form")
-    public ModelAndView form(Consulta consulta, ModelMap model) {
-        if(consulta.getId() == null){
-            consulta.setData(java.time.LocalDateTime.now());
-            consulta.setValor(300.0);
-        }
-
-        model.addAttribute("medicos", medicoRepository.findAll());
-        model.addAttribute("pacientes", pacienteRepository.findAll());
-        return new ModelAndView("consultas/form", model);
+        this.agendamentoRepository = agendamentoRepository;
     }
 
     /**
      * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view com a listagem de todas as consultas
+     * @return view com a listagem de todas as consultas, da mais antiga para a mais nova
      */
     @GetMapping("/list")
     public ModelAndView listar(ModelMap model) {
-        model.addAttribute("consultas", consultaRepository.findAll());
+        model.addAttribute("consultas", consultaRepository.findTodas());
         return new ModelAndView("consultas/list", model);
     }
 
     /**
-     * @param consulta objeto preenchido com os dados enviados pelo formulário
-     * @param result resultado da validação, que deve ser declarado imediatamente após o objeto validado
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @param attributes atributos de redirecionamento, utilizados para transportar a mensagem após o redirect
-     * @return redirecionamento para a listagem em caso de sucesso, ou o próprio formulário em caso de erro
-     * @Valid aciona a verificação das restrições declaradas nos atributos da entidade.
-     * Em caso de erro, as listas de médicos e de pacientes precisam ser enviadas novamente ao modelo,
-     * pois o formulário é renderizado outra vez e os campos de seleção ficariam sem opções
+     * Registra a chegada do paciente: cria a consulta e muda o agendamento para REALIZADO.
+     * Só no dia do horário; o médico só nos seus horários; o secretário e o administrador em qualquer horário.
+     * Por POST, como confirmar e cancelar, porque grava dados (o Spring Security exige o token CSRF)
+     * @param id identificador do agendamento
      */
-    @PostMapping("/save")
-    public ModelAndView save(@Valid Consulta consulta, BindingResult result, ModelMap model,
-                             RedirectAttributes attributes) {                               // RedirectAttributes porque redirect cria uma nova requisição
-        validaConsulta(consulta, result);                                                   // validaConsulta() verifica se médico e paciente foram selecionados no form
+    @PostMapping("/chegada/{id}")
+    public ModelAndView chegada(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
+        String erro = null;
 
-        if(result.hasErrors()) {
-            model.addAttribute("medicos", medicoRepository.findAll());      // Mostra a lista de médicos e pacientes...
-            model.addAttribute("pacientes", pacienteRepository.findAll());  // ...quando retorna de um erro de formulário
-            return new ModelAndView("consultas/form", model);
+        if(agendamento == null) {
+            erro = "Agendamento não encontrado";
+        } else if(agendamento.getSituacao() != Agendamento.Situacao.AGENDADO) {
+            erro = "Só é possível registrar a chegada de agendamentos com a situação AGENDADO";
+        } else if(!agendamento.isHoje()) {
+            erro = "A chegada só pode ser registrada no dia da consulta";
+        } else {
+            Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
+            if(medicoLogado != null && !medicoLogado.getId().equals(agendamento.getAgenda().getMedico().getId()))
+                erro = "Você só pode registrar a chegada nos seus horários";
         }
+
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+            return new ModelAndView("redirect:/agendamentos/list");
+        }
+
+        Consulta consulta = new Consulta();
+        consulta.setAgendamento(agendamento);
+        consulta.setValor(agendamento.getAgenda().getValor()); // O valor vem do horário (que já foi copiado do médico)
+        agendamento.setSituacao(Agendamento.Situacao.REALIZADO);
 
         consultaRepository.save(consulta);
-        attributes.addFlashAttribute("sucesso", "Consulta do(a) Paciente '" + pacienteRepository.findById(consulta.getPaciente().getId()).orElseThrow().getNome() + "' cadastrada com sucesso!");
-        return new ModelAndView("redirect:/consultas/list");
-    }
-
-    /**
-     * @param consulta objeto preenchido com os dados enviados pelo formulário, contendo o identificador
-     * @param result resultado da validação, que deve ser declarado imediatamente após o objeto validado
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @param attributes atributos de redirecionamento, utilizados para transportar a mensagem após o redirect
-     * @return redirecionamento para a listagem em caso de sucesso, ou o próprio formulário em caso de erro.
-     * A validação é necessária também na alteração: sem ela, um campo esvaziado seria detectado apenas
-     * pelo banco durante a gravação, resultando em erro interno em vez de mensagem no formulário.
-     * O repositório utiliza o método save(), que reconhece a presença do ID e realiza a atualização (merge)
-     */
-    @PostMapping("/update")
-    public ModelAndView update(@Valid Consulta consulta, BindingResult result, ModelMap model,
-                               RedirectAttributes attributes) {                             // RedirectAttributes porque redirect cria uma nova requisição
-        validaConsulta(consulta, result);                                                   // validaConsulta() verifica se médico e paciente foram selecionados no form
-
-        if(result.hasErrors()) {
-            model.addAttribute("medicos", medicoRepository.findAll());      // Mostra a lista de médicos e pacientes...
-            model.addAttribute("pacientes", pacienteRepository.findAll());  // ...quando retorna de um erro de formulário
-            return new ModelAndView("consultas/form", model);
-        }
-
-        consultaRepository.save(consulta);
-        attributes.addFlashAttribute("sucesso", "Consulta do(a) Paciente '" + pacienteRepository.findById(consulta.getPaciente().getId()).orElseThrow().getNome() + "' atualizada com sucesso");
-        return new ModelAndView("redirect:/consultas/list");
-    }
-
-    /**
-     * @param id identificador da consulta a ser excluída
-     * @param attributes atributos de redirecionamento, utilizados para transportar a mensagem após o redirect
-     * @return redirecionamento para a listagem de consultas
-     * @PathVariable é utilizado quando o valor da variável é passado diretamente na URL.
-     * A consulta é buscada antes da remoção para verificar sua existência e capturar os dados do paciente
-     * necessários para compor a mensagem de sucesso exibida na view.
-     */
-    @GetMapping("/remove/{id}") // Por que não usar DeleteMapping?
-    public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
-        Optional<Consulta> consultaOptional = consultaRepository.findById(id);
-
-        if(consultaOptional.isEmpty()) {
-            attributes.addFlashAttribute("erro", "Erro ao remover consulta com id = " + id);
-            return new ModelAndView("redirect:/consultas/list");
-        }
-
-        consultaRepository.deleteById(id);
-        attributes.addFlashAttribute("sucesso", "Consulta com id = " + id + " removida com sucesso");
-        return new ModelAndView("redirect:/consultas/list");
+        agendamentoRepository.save(agendamento);
+        attributes.addFlashAttribute("sucesso", "Chegada de " + agendamento.getPaciente().getNome() + " registrada. A consulta foi criada");
+        return new ModelAndView("redirect:/agendamentos/list");
     }
 
     /**
      * @param id identificador da consulta a ser editada
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view do formulário preenchida com os dados da consulta.
-     * O método extrai a entidade de dentro do Optional retornado pelo repositório.
-     * É utilizado o mesmo formulário do cadastro, acompanhado das listas de médicos e de pacientes,
-     * necessárias para que os campos de seleção apresentem as opções disponíveis
+     * @return formulário que mostra os dados da consulta e deixa alterar só a observação
      */
     @GetMapping("/edit/{id}")
-    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model) {
-        model.addAttribute("consulta", consultaRepository.findById(id).orElseThrow()); // Futuramente: verificar se consulta é null (qndo excluída em outra aba, por exemplo)
-        model.addAttribute("medicos", medicoRepository.findAll());
-        model.addAttribute("pacientes", pacienteRepository.findAll());
+    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+        Consulta consulta = consultaRepository.findById(id).orElse(null);
+
+        if(consulta == null) {
+            attributes.addFlashAttribute("erro", "Consulta não encontrada");
+            return new ModelAndView("redirect:/consultas/list");
+        }
+
+        model.addAttribute("consulta", consulta);
         return new ModelAndView("consultas/form", model);
+    }
+
+    /**
+     * Grava só a observação. O formulário envia o id e a observação; a consulta completa é buscada
+     * no banco, então valor e agendamento não mudam, mesmo que alguém altere o formulário pelo F12
+     */
+    @PostMapping("/update")
+    public ModelAndView update(Consulta dados, RedirectAttributes attributes) {
+        Consulta consulta = consultaRepository.findById(dados.getId()).orElse(null);
+
+        if(consulta == null) {
+            attributes.addFlashAttribute("erro", "Consulta não encontrada");
+            return new ModelAndView("redirect:/consultas/list");
+        }
+
+        consulta.setObservacao(dados.getObservacao());
+        consultaRepository.save(consulta);
+        attributes.addFlashAttribute("sucesso", "Consulta do(a) Paciente '" + consulta.getPaciente().getNome() + "' atualizada com sucesso");
+        return new ModelAndView("redirect:/consultas/list");
+    }
+
+    /**
+     * Exclui a consulta (somente o administrador, pela SecurityConfiguration) e volta o agendamento
+     * para AGENDADO, como se a chegada não tivesse sido registrada. O horário continua ocupado
+     * @param id identificador da consulta a ser excluída
+     */
+    @GetMapping("/remove/{id}") // Por que não usar DeleteMapping?
+    public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
+        Consulta consulta = consultaRepository.findById(id).orElse(null);
+
+        if(consulta == null) {
+            attributes.addFlashAttribute("erro", "Erro ao remover consulta com id = " + id);
+            return new ModelAndView("redirect:/consultas/list");
+        }
+
+        Agendamento agendamento = consulta.getAgendamento();
+        agendamento.setSituacao(Agendamento.Situacao.AGENDADO);
+        agendamento.setConsulta(null);
+
+        agendamentoRepository.save(agendamento);
+        consultaRepository.delete(consulta);
+        attributes.addFlashAttribute("sucesso", "Consulta com id = " + id + " removida com sucesso. O agendamento voltou para AGENDADO");
+        return new ModelAndView("redirect:/consultas/list");
     }
 
     /**
@@ -214,23 +205,5 @@ public class ConsultaController {
         }
 
         return consultaMedico(medico.getId(), model);
-    }
-
-    /**
-     * @param consulta objeto preenchido a partir do formulário
-     * @param result resultado da validação, onde as mensagens de erro são registradas.
-     * O formulário envia apenas o identificador do médico e do paciente. Quando nenhuma opção é
-     * selecionada, o Spring cria um objeto Medico e um objeto Paciente com identificador nulo.
-     * A anotação @NotNull verifica apenas se o objeto existe, e como ele existe, a validação passa.
-     * Por isso a verificação precisa ser feita sobre o identificador, e não sobre o objeto.
-     * As mensagens são registradas no BindingResult para que apareçam no formulário junto
-     * com as demais mensagens de validação
-     */
-    private void validaConsulta(Consulta consulta, BindingResult result){
-        if (consulta.getMedico() == null || consulta.getMedico().getId() == null)
-            result.rejectValue("medico.id", "medico.obrigatorio", "Selecione um médico para a consulta");
-
-        if (consulta.getPaciente() == null || consulta.getPaciente().getId() == null)
-            result.rejectValue("paciente.id", "paciente.obrigatorio", "Selecione um paciente para a consulta");
     }
 }

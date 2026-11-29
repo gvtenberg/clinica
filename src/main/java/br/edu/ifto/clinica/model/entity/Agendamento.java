@@ -3,6 +3,7 @@ package br.edu.ifto.clinica.model.entity;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -15,7 +16,7 @@ public class Agendamento implements Serializable {
 
     /**
      * Situações possíveis de um agendamento (mesmo padrão do Agenda.Situacao).
-     * REALIZADO será usado no commit 4, quando a chegada do paciente for registrada
+     * REALIZADO: a chegada do paciente foi registrada e a consulta foi criada
      */
     public enum Situacao {
         AGENDADO, REALIZADO, CANCELADO
@@ -55,6 +56,13 @@ public class Agendamento implements Serializable {
     @Column(length = 255)
     private String motivoCancelamento;
 
+    /**
+     * Consulta criada ao registrar a chegada (null enquanto não chegou).
+     * mappedBy: a chave estrangeira fica na tabela consulta, no atributo agendamento da classe Consulta
+     */
+    @OneToOne(mappedBy = "agendamento")
+    private Consulta consulta;
+
     public Agendamento() {}
 
     /**
@@ -64,6 +72,13 @@ public class Agendamento implements Serializable {
     public boolean faltamMaisDe24h() {
         LocalDateTime inicio = LocalDateTime.of(agenda.getData(), agenda.getHorario());
         return LocalDateTime.now().plusHours(24).isBefore(inicio);
+    }
+
+    /**
+     * @return true se o horário é hoje. A chegada só pode ser registrada no dia
+     */
+    public boolean isHoje() {
+        return agenda.getData().equals(LocalDate.now());
     }
 
     public Long getId() {
@@ -112,5 +127,13 @@ public class Agendamento implements Serializable {
 
     public void setMotivoCancelamento(String motivoCancelamento) {
         this.motivoCancelamento = motivoCancelamento;
+    }
+
+    public Consulta getConsulta() {
+        return consulta;
+    }
+
+    public void setConsulta(Consulta consulta) {
+        this.consulta = consulta;
     }
 }

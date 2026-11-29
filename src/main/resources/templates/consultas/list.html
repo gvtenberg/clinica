@@ -1,14 +1,10 @@
-<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
 
 <head th:replace="~{fragments/head :: head('Consultas Cadastradas')}"></head>
 
 <body>
 <main class="container-md">
     <h1>Consultas Cadastradas</h1>
-
-    <div class="d-flex flex-wrap mb-3 gap-3">
-        <a class="btn btn-primary" th:href="@{/consultas/form}">Cadastrar Consultas</a>
-    </div>
 
     <!--/* Mensagens de erro ou de sucesso enviadas pelo controller como flash attributes para a view */-->
     <th:block th:if="${erro}">
@@ -46,16 +42,12 @@
                 <td th:text="${c.observacao}"></td>
                 <td th:text="${c.valor}" class="numero"></td>
                 <td> <a class="btn btn-sm btn-outline-editar" th:href="|/consultas/edit/${c.id}|">Editar</a></td>
-                <td> <a class="btn btn-sm btn-outline-excluir"
+                <td> <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-excluir"
                         onclick="return window.confirm('Tem certeza que deseja excluir este registro?')" th:href="|/consultas/remove/${c.id}|">Excluir</a></td>
             </tr>
         </table>
     </div>
-    <p th:if="${#lists.isEmpty(consultas)}">Nenhuma consulta cadastrada</p>
-
-    <div class="d-flex flex-wrap mb-3 gap-3">
-        <a class="btn btn-primary" th:href="@{/consultas/form}">Cadastrar Consultas</a>
-    </div>
+    <p th:if="${#lists.isEmpty(consultas)}">Nenhuma consulta registrada</p>
 </main>
 </body>
 </html>

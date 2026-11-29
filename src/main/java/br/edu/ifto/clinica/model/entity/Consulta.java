@@ -1,22 +1,18 @@
 package br.edu.ifto.clinica.model.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.FutureOrPresent;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
  * Entidade que representa a consulta médica, conforme o diagrama de classes da atividade.
- * Corresponde ao lado dono das duas associações do modelo: é nesta tabela que ficam
- * as chaves estrangeiras para paciente e para médico
+ * A partir da Atividade 9, a consulta nasce de um agendamento, quando a chegada do paciente é registrada.
+ * Paciente, médico e data não ficam mais gravados aqui: são buscados pelo agendamento
+ * (agendamento -> paciente; agendamento -> horário da agenda -> médico, data e horário).
+ * Assim, esses dados ficam num lugar só e nunca ficam diferentes do que foi agendado
  *
  * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
- * @Table define o nome da tabela correspondente
  */
 @Entity
 public class Consulta implements Serializable {
@@ -31,55 +27,52 @@ public class Consulta implements Serializable {
     private Long id;
 
     /**
-     * @DateTimeFormat informa ao Spring o formato utilizado na conversão entre o texto enviado
-     * pelo campo datetime-local do formulário e o tipo LocalDateTime
+     * @OneToOne: cada agendamento gera no máximo uma consulta, e cada consulta vem de um agendamento.
+     * A consulta é o lado dono: a chave estrangeira id_agendamento fica na tabela consulta.
+     * unique = true impede, no banco, duas consultas para o mesmo agendamento
      */
-    @NotNull(message = "A data da consulta é obrigatória")
-    @FutureOrPresent(message = "Escolha uma data de hoje em diante")
-    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
-    private LocalDateTime data;
+    @OneToOne(optional = false)
+    @JoinColumn(name = "id_agendamento", nullable = false, unique = true)
+    private Agendamento agendamento;
 
     /**
-     * O tipo utilizado é Double, e não o primitivo double, porque um campo de formulário enviado
-     * em branco produz texto vazio. Em um atributo primitivo, a conversão falharia antes da
-     * validação e o usuário receberia a mensagem padrão do Spring sobre incompatibilidade de tipo.
-     * Com o tipo Double, o campo vazio é convertido para nulo e a mensagem definida em @NotNull é exibida.
+     * Copiado do horário da agenda ao registrar a chegada. Não é editável:
+     * se o médico mudar o valor padrão depois, a consulta continua com o valor combinado
      */
-    @NotNull(message = "O valor da consulta é obrigatório")
-    @Positive(message = "O valor da consulta deve ser maior que zero")
+    @Column(nullable = false)
     private Double valor;
 
     private String observacao;
-
-    /**
-     * @ManyToOne representa a multiplicidade 0..* - 1 do diagrama de classes: várias consultas
-     * para um mesmo paciente. O atributo optional definido como false torna a associação obrigatória
-     * @JoinColumn define o nome da coluna de chave estrangeira. Embora o nome pudesse ser gerado
-     * automaticamente, a declaração explícita facilita a inserção de dados no arquivo import.sql.
-     * O atributo nullable definido como false torna a coluna id_paciente obrigatória no banco (NOT NULL)
-     */
-    @NotNull(message = "Selecione um paciente para a consulta")
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_paciente", nullable = false)
-    private Paciente paciente;
-
-    /**
-     * @ManyToOne representa a multiplicidade 0..* - 1 do diagrama de classes: várias consultas
-     * para um mesmo médico. Demais atributos seguem a mesma finalidade descrita na associação com Paciente
-     */
-    @NotNull(message = "Selecione um médico para a consulta")
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_medico", nullable = false)
-    private Medico medico;
 
     public Consulta() {}
 
     /**
      * @return descrição textual da consulta, reunindo paciente, data, médico, valor e observação
-     * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
+     * Método previsto no diagrama de classes da atividade, mas sem uso nesta versão
      */
     public String dados(){
-        return paciente.getNome() + " | " + data.toString() + " | Dr(a) " + medico.getNome() + " | R$ " +  valor + " | Obs.: " + observacao;
+        return getPaciente().getNome() + " | " + getData().toString() + " | Dr(a) " + getMedico().getNome() + " | R$ " +  valor + " | Obs.: " + observacao;
+    }
+
+    /**
+     * @return paciente do agendamento. As telas continuam usando c.paciente, como antes
+     */
+    public Paciente getPaciente() {
+        return agendamento.getPaciente();
+    }
+
+    /**
+     * @return médico do horário da agenda. As telas continuam usando c.medico, como antes
+     */
+    public Medico getMedico() {
+        return agendamento.getAgenda().getMedico();
+    }
+
+    /**
+     * @return data e horário juntos, montados a partir do horário da agenda. As telas continuam usando c.data
+     */
+    public LocalDateTime getData() {
+        return LocalDateTime.of(agendamento.getAgenda().getData(), agendamento.getAgenda().getHorario());
     }
 
     public Long getId() {
@@ -90,12 +83,12 @@ public class Consulta implements Serializable {
         this.id = id;
     }
 
-    public LocalDateTime getData() {
-        return data;
+    public Agendamento getAgendamento() {
+        return agendamento;
     }
 
-    public void setData(LocalDateTime data) {
-        this.data = data;
+    public void setAgendamento(Agendamento agendamento) {
+        this.agendamento = agendamento;
     }
 
     public Double getValor() {
@@ -112,21 +105,5 @@ public class Consulta implements Serializable {
 
     public void setObservacao(String observacao) {
         this.observacao = observacao;
-    }
-
-    public Paciente getPaciente() {
-        return paciente;
-    }
-
-    public Medico getMedico() {
-        return medico;
-    }
-
-    public void setPaciente(Paciente paciente) {
-        this.paciente = paciente;
-    }
-
-    public void setMedico(Medico medico) {
-        this.medico = medico;
     }
 }

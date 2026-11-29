@@ -30,7 +30,7 @@
                 <td th:text="${c.observacao}"></td>
                 <td th:text="${c.valor}" class="numero"></td>
                 <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')"> <a class="btn btn-sm btn-outline-editar" th:href="|/consultas/edit/${c.id}|">Editar</a></td>
-                <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')"> <a class="btn btn-sm btn-outline-excluir"
+                <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')"> <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-excluir"
                         onclick="return window.confirm('Tem certeza que deseja excluir este registro?')" th:href="|/consultas/remove/${c.id}|">Excluir</a></td>
             </tr>
         </table>

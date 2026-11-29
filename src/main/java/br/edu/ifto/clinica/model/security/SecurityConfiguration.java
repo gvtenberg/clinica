@@ -39,10 +39,16 @@ public class SecurityConfiguration {
                         // Todos os perfis veem os agendamentos (cada um os seus); o médico não agenda, não confirma nem cancela
                         .requestMatchers("/agendamentos/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                         .requestMatchers("/agendamentos/**").hasAnyRole("PACIENTE", "SECRETARIO", "ADMIN")
-                        
+
                         // Todos os perfis veem os horários livres, mas somente médico, secretário e admin cadastram e excluem
                         .requestMatchers("/agenda/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                         .requestMatchers("/agenda/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+
+                        // A chegada é registrada pelo médico (nos seus horários), pelo secretário e pelo administrador
+                        .requestMatchers("/consultas/chegada/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+
+                        // Somente o administrador exclui consultas
+                        .requestMatchers("/consultas/remove/**").hasRole("ADMIN")
 
                         // Consultas são gerenciadas pelo secretário e administrador
                         .requestMatchers("/consultas/**").hasAnyRole("SECRETARIO", "ADMIN")

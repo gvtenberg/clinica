@@ -2,7 +2,10 @@ package br.edu.ifto.clinica.model.repository;
 
 import br.edu.ifto.clinica.model.entity.Consulta;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 /**
  * Interface de repositório responsável pelas operações de acesso aos dados da entidade Consulta
@@ -14,4 +17,11 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
+
+    /**
+     * Todas as consultas, da mais antiga para a mais nova.
+     * A data fica no horário da agenda, por isso a busca navega c.agendamento.agenda
+     */
+    @Query("select c from Consulta c order by c.agendamento.agenda.data, c.agendamento.agenda.horario")
+    List<Consulta> findTodas();
 }

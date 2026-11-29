@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,17 +39,6 @@ public class Medico extends PessoaFisica implements Serializable {
     private Integer duracaoConsulta;
 
     /**
-     * @OneToMany representa a multiplicidade 1 - 0..* do diagrama de classes: um médico
-     * pode realizar várias consultas.
-     * O atributo mappedBy indica que esta é a extremidade inversa da associação, ou seja,
-     * a chave estrangeira está na tabela consulta, no atributo medico da classe Consulta.
-     * O lado que contém a chave estrangeira é chamado de lado dono, e é o único capaz de
-     * gravar a associação. Por isso, alterações feitas nesta coleção não chegam ao banco
-     */
-    @OneToMany(mappedBy = "medico")
-    private List<Consulta> consultas;
-
-    /**
      * Horários da agenda deste médico
      * A chave estrangeira fica na tabela agenda
      */
@@ -68,11 +58,11 @@ public class Medico extends PessoaFisica implements Serializable {
     /**
      * @return descrição textual de todas as consultas realizadas pelo médico.
      * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
-     * A verificação considera tanto a lista nula quanto vazia, pois um médico recuperado
-     * do banco sem consultas apresenta uma lista vazia, e não uma referência nula
+     * getConsultas() nunca devolve null: sem consultas, devolve uma lista vazia
      */
     public String consultas(){
-        if(consultas == null || consultas.isEmpty())
+        List<Consulta> consultas = getConsultas();
+        if(consultas.isEmpty())
             return "O médico " + getNome() + " não possui consultas cadastradas";
 
         StringBuilder sb = new StringBuilder();
@@ -106,12 +96,19 @@ public class Medico extends PessoaFisica implements Serializable {
         this.duracaoConsulta = duracaoConsulta;
     }
 
+    /**
+     * A consulta não guarda mais o médico: ela é ligada ao agendamento, que é ligado ao horário do médico (Atividade 9).
+     * Por isso a lista é montada percorrendo os horários e os agendamentos que já viraram consulta
+     * @return consultas do médico (lista vazia se não houver)
+     */
     public List<Consulta> getConsultas() {
+        List<Consulta> consultas = new ArrayList<>();
+        if(agendas != null)
+            for(Agenda horario : agendas)
+                for(Agendamento a : horario.getAgendamentos())
+                    if(a.getConsulta() != null)
+                        consultas.add(a.getConsulta());
         return consultas;
-    }
-
-    public void setConsultas(List<Consulta> consultas) {
-        this.consultas = consultas;
     }
 
     public List<Agenda> getAgendas() {

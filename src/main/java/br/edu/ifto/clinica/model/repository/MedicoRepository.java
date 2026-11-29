@@ -23,7 +23,7 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
     /**
      * Busca todas as consultas associadas a um determinado médico via JPQL.
      * A anotação @Query especifica explicitamente a instrução JPQL necessária para que o Spring Data
-     * JPA retorne objetos do tipo Consulta, navegando pela associação c.medico.id e evitando erros de
+     * JPA retorne objetos do tipo Consulta, navegando de c.agendamento até o médico do horário e evitando erros de
      * derivação automática de nome de método. O parâmetro nomeado :id é vinculado pela anotação @Param("id"),
      * garantindo proteção contra SQL Injection. O resultado atende à visualização de consultas e à
      * verificação de integridade referencial no controller antes de uma exclusão.
@@ -31,7 +31,7 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
      * @param id identificador do médico pesquisado
      * @return lista com todas as consultas vinculadas ao médico informado
      */
-    @Query("select c from Consulta c where c.medico.id = :id")
+    @Query("select c from Consulta c where c.agendamento.agenda.medico.id = :id order by c.agendamento.agenda.data, c.agendamento.agenda.horario")
     public List<Consulta> findConsultasById(@Param("id") Long id);
 
     /**
