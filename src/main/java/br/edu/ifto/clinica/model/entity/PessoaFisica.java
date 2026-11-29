@@ -18,6 +18,7 @@ import java.time.LocalDate;
  */
 @Entity
 public abstract class PessoaFisica extends Pessoa {
+
     /**
      * É utilizada a anotação @NotBlank, e não @NotNull, porque um campo de texto enviado em branco
      * produz uma string vazia, e não um valor nulo. A anotação @NotNull consideraria essa string

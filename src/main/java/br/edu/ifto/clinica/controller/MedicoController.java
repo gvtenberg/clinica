@@ -39,6 +39,7 @@ import java.util.Optional;
 @Controller
 @RequestMapping("medicos")
 public class MedicoController {
+
     private final MedicoRepository medicoRepository;
     private final PerfilRepository perfilRepository;
     private final PasswordEncoder passwordEncoder;
@@ -148,6 +149,8 @@ public class MedicoController {
         Medico medico = medicoOptional.get();
         if(!medico.getConsultas().isEmpty()){
             attributes.addFlashAttribute("erro", "Médico(a) '" + medico.getNome() + "' possui consultas e não pode ser excluído(a)");
+        } else if (!medico.getAgendas().isEmpty()) {
+            attributes.addFlashAttribute("erro", "Médico(a) " + medico.getNome() + " possui horários na agenda e não pode ser excluído(a)");
         } else {
             medicoRepository.deleteById(id);
             attributes.addFlashAttribute("sucesso", "Médico(a) com id = " + id + " removido(a) com sucesso");

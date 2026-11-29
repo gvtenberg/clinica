@@ -16,6 +16,7 @@ import java.util.List;
  */
 @Entity
 public class Medico extends PessoaFisica implements Serializable {
+
     @NotBlank(message = "O CRM é obrigatório")
     private String crm;
 
@@ -46,6 +47,13 @@ public class Medico extends PessoaFisica implements Serializable {
      */
     @OneToMany(mappedBy = "medico")
     private List<Consulta> consultas;
+
+    /**
+     * Horários da agenda deste médico
+     * A chave estrangeira fica na tabela agenda
+     */
+    @OneToMany(mappedBy = "medico")
+    private List<Agenda> agendas;
 
     public Medico() {}
 
@@ -104,5 +112,13 @@ public class Medico extends PessoaFisica implements Serializable {
 
     public void setConsultas(List<Consulta> consultas) {
         this.consultas = consultas;
+    }
+
+    public List<Agenda> getAgendas() {
+        return agendas;
+    }
+
+    public void setAgendas(List<Agenda> agendas) {
+        this.agendas = agendas;
     }
 }

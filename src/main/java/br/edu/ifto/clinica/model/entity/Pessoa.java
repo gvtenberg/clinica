@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Pattern;
 @Entity
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
 public abstract class Pessoa {
+
     /**
      * @Id define o atributo como chave primária da entidade
      * @GeneratedValue com estratégia AUTO delega ao provedor JPA (Hibernate)

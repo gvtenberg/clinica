@@ -30,6 +30,7 @@ import java.util.Optional;
 @Controller
 @RequestMapping("consultas")
 public class ConsultaController {
+
     private final ConsultaRepository consultaRepository;
     private final MedicoRepository medicoRepository;
     private final PacienteRepository pacienteRepository;

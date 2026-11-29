@@ -13,6 +13,7 @@ import org.hibernate.validator.constraints.br.CNPJ;
  */
 @Entity
 public class PessoaJuridica extends Pessoa {
+
     /**
      * É utilizada a anotação @NotBlank, e não @NotNull, porque um campo de texto enviado em branco
      * produz uma string vazia, e não um valor nulo. A anotação @NotNull consideraria essa string

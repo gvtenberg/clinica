@@ -13,6 +13,7 @@ import java.util.List;
  */
 @Entity
 public class Paciente extends PessoaFisica implements Serializable {
+
     /**
      * @OneToMany representa a multiplicidade 1 - 0..* do diagrama de classes: um paciente
      * pode possuir várias consultas.

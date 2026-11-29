@@ -33,6 +33,7 @@ import java.util.Optional;
 @Controller
 @RequestMapping("secretarios")
 public class SecretarioController {
+
     private final SecretarioRepository secretarioRepository;
     private final PerfilRepository perfilRepository;
     private final PasswordEncoder passwordEncoder;

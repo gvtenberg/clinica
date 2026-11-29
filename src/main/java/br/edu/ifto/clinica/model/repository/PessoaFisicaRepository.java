@@ -9,6 +9,5 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface PessoaFisicaRepository extends JpaRepository<PessoaFisica, Long> {
-
     PessoaFisica findByCpf(String cpf);
 }

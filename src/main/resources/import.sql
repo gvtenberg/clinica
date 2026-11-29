@@ -66,8 +66,17 @@ INSERT INTO consulta (id, data, valor, observacao, id_paciente, id_medico) VALUE
     (9, '2026-08-28 08:00:00', 280.00, 'Avaliação de exames', 3, 7),
     (10, '2026-08-28 15:00:00', 320.00, 'Consulta especializada', 5, 9);
 
+-- id, médico, data (a partir de hoje), horário, valor, duração em minutos, situação
+-- O horário 5 é de ontem: serve para conferir que horários passados não aparecem na lista
+INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALUES
+    (1, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:00:00', 250.00, 30, 'DISPONIVEL'),
+    (2, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:30:00', 250.00, 30, 'DISPONIVEL'),
+    (3, 8, DATEADD('DAY', 2, CURRENT_DATE), '14:00:00', 300.00, 40, 'DISPONIVEL'),
+    (4, 9, DATEADD('DAY', 3, CURRENT_DATE), '09:00:00', 280.00, 30, 'DISPONIVEL'),
+    (5, 7, DATEADD('DAY', -1, CURRENT_DATE), '10:00:00', 250.00, 30, 'DISPONIVEL');
+
 ALTER SEQUENCE pessoa_seq RESTART WITH 12;
 ALTER TABLE consulta ALTER COLUMN id RESTART WITH 11;
-
+ALTER TABLE agenda ALTER COLUMN id RESTART WITH 6;
 ALTER TABLE perfil ALTER COLUMN id RESTART WITH 5;
 ALTER TABLE usuario ALTER COLUMN id RESTART WITH 13;

@@ -17,6 +17,7 @@ import java.util.List;
 
 @Service
 public class UsuarioDetailsService implements UserDetailsService {
+
     private final UsuarioRepository repository;
 
     public UsuarioDetailsService(UsuarioRepository repository) {

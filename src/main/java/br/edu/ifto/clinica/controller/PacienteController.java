@@ -42,6 +42,7 @@ import java.util.Optional;
 @Controller
 @RequestMapping("pacientes")
 public class PacienteController {
+
     private final PacienteRepository pacienteRepository;
     private final PerfilRepository perfilRepository;
     private final PasswordEncoder passwordEncoder;

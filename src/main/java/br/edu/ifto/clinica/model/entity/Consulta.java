@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 public class Consulta implements Serializable {
+
     /**
      * @Id define o atributo como chave primária da entidade
      * @GeneratedValue com estratégia IDENTITY delega ao banco de dados a geração do valor,

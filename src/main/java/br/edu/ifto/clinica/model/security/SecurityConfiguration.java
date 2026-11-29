@@ -36,6 +36,10 @@ public class SecurityConfiguration {
                         // Cada médico ou paciente vê somente as próprias consultas
                         .requestMatchers("/consultas/minhas").hasAnyRole("MEDICO", "PACIENTE")
 
+                        // Todos os perfis veem os horários livres, mas somente médico, secretário e admin cadastram e excluem
+                        .requestMatchers("/agenda/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
+                        .requestMatchers("/agenda/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+
                         // Consultas são gerenciadas pelo secretário e administrador
                         .requestMatchers("/consultas/**").hasAnyRole("SECRETARIO", "ADMIN")
 

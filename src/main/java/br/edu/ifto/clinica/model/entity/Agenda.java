@@ -1,0 +1,149 @@
+package br.edu.ifto.clinica.model.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.io.Serializable;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+/**
+ * Entidade que representa um horário da agenda de um médico.
+ *
+ * @UniqueConstraint impede, no próprio banco, dois horários iguais (mesmo médico, data e horário).
+ * O controller também verifica antes de salvar, para mostrar uma mensagem amigável;
+ * a restrição do banco é a última barreira, caso duas pessoas cadastrem ao mesmo tempo
+ */
+@Entity
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"id_medico", "data", "horario"}))
+public class Agenda implements Serializable {
+
+    /**
+     * Situações possíveis de um horário.
+     * Um enum é uma lista fixa de valores: o compilador só aceita os valores escritos aqui,
+     * o que evita erros de digitação, como aconteceria com um campo de texto.
+     * Fica dentro da Agenda porque só faz sentido para o horário; em outras classes, usa-se Agenda.Situacao
+     */
+    public enum Situacao{
+        DISPONIVEL,
+        AGENDADO
+    }
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /**
+     * @ManyToOne: um médico possui vários horários, e cada horário pertence a um médico.
+     * O médico é definido no controller (o médico logado ou o escolhido pelo secretário),
+     * por isso não há @NotNull aqui: a verificação fica no controller
+     */
+    @ManyToOne
+    @JoinColumn(name = "id_medico", nullable = false)
+    private Medico medico;
+
+    /**
+     * @DateTimeFormat informa ao Spring o formato enviado pelo campo date do formulário
+     * O atributo nullable definido como false torna a coluna obrigatória no banco (NOT NULL)
+     */
+    @NotNull(message = "A data é obrigatória")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @Column(nullable = false)
+    private LocalDate data;
+
+    /**
+     * O campo time do formulário envia a hora no formato 08:30
+     */
+    @NotNull(message = "O horário é obrigatório")
+    @DateTimeFormat(pattern = "HH:mm")
+    @Column(nullable = false)
+    private LocalTime horario;
+
+     /**
+     * Cópia do valor padrão do médico, que pode ser alterada só neste horário.
+     * Sem @NotNull porque se o campo ficar vazio o controller usa o valor padrão do médico.
+     * @Positive só é verificado quando há valor (nulo é aceito)
+     */
+     @Positive(message = "O valor da consulta deve ser maior que zero")
+     @Column(nullable = false)
+     private Double valor;
+
+     /**
+     * Cópia da duração do médico, em minutos, feita pelo controller ao salvar
+     */
+     @Column(nullable = false)
+     private Integer duracao;
+
+     /**
+     * @Enumerated(EnumType.STRING) grava o nome da situação ("DISPONIVEL").
+     * Sem ela, o JPA gravaria a posição na lista (0, 1), e mudar a ordem do enum
+     * trocaria a situação de todos os horários já gravados
+     */
+     @Enumerated(EnumType.STRING)
+     @Column(nullable = false)
+     private Situacao situacao;
+
+     public Agenda() {}
+
+    public LocalTime getHorarioFim() {
+         return horario.plusMinutes(duracao);
+    }
+
+    public Long getId() {
+         return id;
+    }
+
+    public void setId(Long id) {
+         this.id = id;
+    }
+
+    public Medico getMedico() {
+         return medico;
+    }
+
+    public void setMedico(Medico medico) {
+         this.medico = medico;
+    }
+
+    public LocalDate getData() {
+        return data;
+    }
+
+    public void setData(LocalDate data) {
+        this.data = data;
+    }
+
+    public LocalTime getHorario() {
+        return horario;
+    }
+
+    public void setHorario(LocalTime horario) {
+        this.horario = horario;
+    }
+
+    public Situacao getSituacao() {
+        return situacao;
+    }
+
+    public void setSituacao(Situacao situacao) {
+        this.situacao = situacao;
+    }
+
+    public Integer getDuracao() {
+        return duracao;
+    }
+
+    public void setDuracao(Integer duracao) {
+        this.duracao = duracao;
+    }
+
+    public Double getValor() {
+        return valor;
+    }
+
+    public void setValor(Double valor) {
+        this.valor = valor;
+    }
+}
