@@ -25,6 +25,12 @@ public class Paciente extends PessoaFisica implements Serializable {
     @OneToMany(mappedBy = "paciente")
     private List<Consulta> consultas;
 
+    /**
+     * Agendamentos deste paciente, inclusive os cancelados (histórico)
+     */
+    @OneToMany(mappedBy = "paciente")
+    private List<Agendamento> agendamentos;
+
     public Paciente() {}
 
     /**
@@ -58,5 +64,13 @@ public class Paciente extends PessoaFisica implements Serializable {
 
     public void setConsultas(List<Consulta> consultas) {
         this.consultas = consultas;
+    }
+
+    public List<Agendamento> getAgendamentos() {
+        return agendamentos;
+    }
+
+    public void setAgendamentos(List<Agendamento> agendamentos) {
+        this.agendamentos = agendamentos;
     }
 }

@@ -134,6 +134,8 @@ public class AgendaController {
             attributes.addFlashAttribute("erro", "Você só pode excluir os seus horários");
         } else if(agenda.getSituacao() != Agenda.Situacao.DISPONIVEL) {
             attributes.addFlashAttribute("erro", "Só é possível excluir horários sem consulta agendada");
+        } else if(!agenda.getAgendamentos().isEmpty()) {
+            attributes.addFlashAttribute("erro", "Este horário tem agendamentos cancelados no histórico e não pode ser excluído");
         } else {
             agendaRepository.delete(agenda);
             attributes.addFlashAttribute("sucesso", "Horário excluído com sucesso");

@@ -73,10 +73,21 @@ INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALU
     (2, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:30:00', 250.00, 30, 'DISPONIVEL'),
     (3, 8, DATEADD('DAY', 2, CURRENT_DATE), '14:00:00', 300.00, 40, 'DISPONIVEL'),
     (4, 9, DATEADD('DAY', 3, CURRENT_DATE), '09:00:00', 280.00, 30, 'DISPONIVEL'),
-    (5, 7, DATEADD('DAY', -1, CURRENT_DATE), '10:00:00', 250.00, 30, 'DISPONIVEL');
+    (5, 7, DATEADD('DAY', -1, CURRENT_DATE), '10:00:00', 250.00, 30, 'DISPONIVEL'),
+    (6, 7, DATEADD('DAY', 4, CURRENT_DATE), '10:00:00', 250.00, 30, 'AGENDADO'),
+    (7, 8, DATEADD('DAY', 5, CURRENT_DATE), '15:00:00', 300.00, 40, 'AGENDADO');
+
+-- id, horário, paciente, situação, confirmado, motivo do cancelamento
+-- O 3 foi cancelado no horário 3, que voltou a ficar livre: o horário 3 não pode ser excluído (tem histórico)
+INSERT INTO agendamento (id, id_agenda, id_paciente, situacao, confirmado, motivo_cancelamento) VALUES
+    (1, 6, 1, 'AGENDADO', false, NULL),
+    (2, 7, 2, 'AGENDADO', true, NULL),
+    (3, 3, 3, 'CANCELADO', false, 'Viagem de trabalho');
+
 
 ALTER SEQUENCE pessoa_seq RESTART WITH 12;
 ALTER TABLE consulta ALTER COLUMN id RESTART WITH 11;
-ALTER TABLE agenda ALTER COLUMN id RESTART WITH 6;
+ALTER TABLE agenda ALTER COLUMN id RESTART WITH 8;
+ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 4;
 ALTER TABLE perfil ALTER COLUMN id RESTART WITH 5;
 ALTER TABLE usuario ALTER COLUMN id RESTART WITH 13;

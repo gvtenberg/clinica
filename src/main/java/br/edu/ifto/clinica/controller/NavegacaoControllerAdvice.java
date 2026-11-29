@@ -28,6 +28,9 @@ public class NavegacaoControllerAdvice {
         if(caminho.startsWith("/consultas")){
             return "consultas";
         }
+        if(caminho.startsWith("/agendamentos")){
+            return "agendamentos";
+        }
         if(caminho.startsWith("/agenda")){
             return "agenda";
         }

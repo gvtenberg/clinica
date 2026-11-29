@@ -13,6 +13,8 @@
 
     <!--/* Atalhos conforme o perfil. Só chega aqui quem já fez login */-->
     <div class="d-flex flex-wrap gap-3">
+        <a class="btn btn-primary" th:href="@{/agenda/list}">Horários</a>
+        <a class="btn btn-primary" th:href="@{/agendamentos/list}">Agendamentos</a>
         <a sec:authorize="hasAnyRole('PACIENTE','MEDICO')" class="btn btn-primary"
            th:href="@{/consultas/minhas}">Minhas consultas</a>
         <a sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" class="btn btn-primary" th:href="@{/consultas/list}">Consultas</a>

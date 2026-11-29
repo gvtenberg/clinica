@@ -8,6 +8,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
  * Entidade que representa um horário da agenda de um médico.
@@ -30,6 +31,12 @@ public class Agenda implements Serializable {
         DISPONIVEL,
         AGENDADO
     }
+
+    /**
+     * Agendamentos deste horário, inclusive os cancelados (histórico)
+     */
+    @OneToMany(mappedBy = "agenda")
+    private List<Agendamento> agendamentos;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -145,5 +152,13 @@ public class Agenda implements Serializable {
 
     public void setValor(Double valor) {
         this.valor = valor;
+    }
+
+    public List<Agendamento> getAgendamentos() {
+        return agendamentos;
+    }
+
+    public void setAgendamentos(List<Agendamento> agendamentos) {
+        this.agendamentos = agendamentos;
     }
 }

@@ -1,0 +1,66 @@
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
+
+<head th:replace="~{fragments/head :: head('Agendamentos')}"></head>
+
+<body>
+<main class="container-md">
+    <h1>Agendamentos</h1>
+
+    <p>As linhas amarelas são agendamentos ainda não confirmados pelo paciente.</p>
+
+    <th:block th:if="${erro}">
+        <div class="alert alert-danger alert-dismissible fade show">
+            <th:block th:text="${erro}"></th:block>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </th:block>
+
+    <th:block th:if="${sucesso}">
+        <div class="alert alert-success alert-dismissible fade show">
+            <th:block th:text="${sucesso}"></th:block>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </th:block>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+            <tr>
+                <th>Data</th>
+                <th>Horário</th>
+                <th>Médico</th>
+                <th>Paciente</th>
+                <th>Situação</th>
+                <th>Confirmado</th>
+                <th sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Ações</th>
+            </tr>
+            </thead>
+            <!--/* aberto: agendamento ainda AGENDADO, o único que pode ser confirmado ou cancelado */-->
+            <tr th:each="ag : ${agendamentos}" th:with="aberto=${ag.situacao.name() == 'AGENDADO'}"
+                th:classappend="${aberto and !ag.confirmado} ? 'table-warning'">
+                <td th:text="${#temporals.format(ag.agenda.data, 'dd/MM/yyyy')}"></td>
+                <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
+                <td th:text="${ag.agenda.medico.nome}"></td>
+                <td th:text="${ag.paciente.nome}"></td>
+                <td>
+                    <th:block th:text="${ag.situacao}"></th:block>
+                    <div class="small" th:if="${ag.motivoCancelamento != null}" th:text="|Motivo: ${ag.motivoCancelamento}|"></div>
+                </td>
+                <td th:text="${ag.confirmado} ? 'Sim' : 'Não'"></td>
+                <td sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">
+                    <!--/* O paciente só vê os botões até 24h antes; o servidor confere de novo */-->
+                    <div class="d-flex gap-2"
+                         th:if="${aberto and (#authorization.expression('hasAnyRole(''SECRETARIO'', ''ADMIN'')') or ag.faltamMaisDe24h())}">
+                        <form th:action="@{/agendamentos/confirmar/{id}(id=${ag.id})}" method="post" th:unless="${ag.confirmado}">
+                            <button type="submit" class="btn btn-sm btn-outline-consultas">Confirmar presença</button>
+                        </form>
+                        <a class="btn btn-sm btn-outline-excluir" th:href="@{/agendamentos/cancelar/{id}(id=${ag.id})}">Cancelar</a>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <p th:if="${#lists.isEmpty(agendamentos)}">Nenhum agendamento</p>
+</main>
+</body>
+</html>

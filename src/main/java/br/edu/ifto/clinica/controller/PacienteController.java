@@ -161,6 +161,8 @@ public class PacienteController {
         Paciente paciente = pacienteOptional.get();
         if(!paciente.getConsultas().isEmpty()){
             attributes.addFlashAttribute("erro", "Paciente '" + paciente.getNome() + "' possui consultas e não pode ser excluído(a)");
+        } else if(!paciente.getAgendamentos().isEmpty()){
+            attributes.addFlashAttribute("erro", "Paciente '" + paciente.getNome() + "' possui agendamentos e não pode ser excluído(a)");
         } else {
             pacienteRepository.deleteById(id);
             attributes.addFlashAttribute("sucesso", "Paciente com id = " + id + " removido(a) com sucesso");

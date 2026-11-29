@@ -32,7 +32,7 @@
                 <th>Horário</th>
                 <th>Médico</th>
                 <th>Valor (R$)</th>
-                <th sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">Ações</th>
+                <th>Ações</th>
             </tr>
             </thead>
             <tr th:each="a : ${horarios}">
@@ -40,8 +40,11 @@
                 <td th:text="|${#temporals.format(a.horario, 'HH:mm')} às ${#temporals.format(a.horarioFim, 'HH:mm')}|"></td>
                 <td th:text="${a.medico.nome}"></td>
                 <td th:text="${a.valor}" class="numero"></td>
-                <td sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
-                    <a class="btn btn-sm btn-outline-excluir" th:href="|/agenda/remove/${a.id}|"
+                <td>
+                    <a class="btn btn-sm btn-outline-consultas" th:href="@{/agendamentos/form/{id}(id=${a.id})}"
+                       sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Agendar</a>
+                    <a class="btn btn-sm btn-outline-excluir" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
+                       th:href="|/agenda/remove/${a.id}|"
                        onclick="return window.confirm('Tem certeza que deseja excluir este horário?')">Excluir</a>
                 </td>
             </tr>
