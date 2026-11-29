@@ -1,10 +1,10 @@
 /**
- * Formata os campos de telefone e CPF durante a digitação
+ * Formata os campos de telefone e CPF durante a digitação, nos formulários de pacientes, médicos e secretários
  * - Telefone: (63) 99123-4567 (celular) ou (63) 1234-5678 (fixo)
  * - CPF: 123.456.789-00
  */
 document.addEventListener('DOMContentLoaded', function () {
-    // Máscara para Telefone
+    // Máscara do telefone. Com 11 dígitos é celular, com 10 é fixo
     const campoTelefone = document.getElementById('telefone');
 
     if (campoTelefone !== null) {
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Máscara para CPF
+    // Máscara do CPF
     const campoCpf = document.getElementById('cpf');
 
     if (campoCpf !== null) {

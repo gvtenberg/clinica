@@ -1,3 +1,4 @@
+<!--/* Cabeçalho de todas as páginas, com o menu de cada perfil. O item destacado vem de paginaAtual (NavegacaoControllerAdvice) */-->
 <header th:fragment="header" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
     <nav class="navbar navbar-expand-lg" data-bs-theme="dark">
@@ -42,16 +43,16 @@
                 </ul>
 
                 <ul class="navbar-nav align-items-lg-center gap-2">
-                    <li class="nav-item" sec:authorize="isAuthenticated()"> <!--/* Mostra nome e botão quando existe usuário logado */-->
+                    <li class="nav-item" sec:authorize="isAuthenticated()"> <!--/* Mostra o nome e o botão Sair quando há usuário logado */-->
                         <span class="navbar-text">Olá, <strong sec:authentication="name">usuário</strong></span>
                     </li>
                     <li class="nav-item" sec:authorize="isAuthenticated()">
-                        <form th:action="@{/logout}" method="post"> <!--/* Logout exige POST (th:action inclui automaticamente o token CSRF) */-->
+                        <form th:action="@{/logout}" method="post"> <!--/* O logout exige POST, e o th:action inclui automaticamente o token CSRF */-->
                             <button type="submit" class="btn btn-sm btn-outline-light">Sair</button>
                         </form>
                     </li>
 
-                    <li class="nav-item" sec:authorize="!isAuthenticated()" th:unless="${paginaAtual == 'login'}"> <!--/* Botão de entrar para usuários não logados */-->
+                    <li class="nav-item" sec:authorize="!isAuthenticated()" th:unless="${paginaAtual == 'login'}"> <!--/* Botão Entrar para quem não está logado (fica escondido na própria tela de login) */-->
                         <a class="btn btn-sm btn-outline-light" th:href="@{/login}">Entrar</a>
                     </li>
                 </ul>

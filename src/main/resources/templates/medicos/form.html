@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Cadastro e edição de médico. O id define se o envio vai para /save ou para /update */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head(${medico.id == null} ? 'Cadastrar médico' : 'Editar médico')}"></head>

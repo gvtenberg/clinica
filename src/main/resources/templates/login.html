@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Página de login (LoginController). O formulário é tratado pelo Spring Security */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head('Entrar')}"></head>
@@ -16,7 +17,7 @@
                     <img src="/images/logo.svg" alt="" width="28" height="28">Bem-vindo(a) à Clínica
                 </h1>
                 <div class="card-body">
-                    <form th:action="@{/login}" method="post"> <!--/* Enviados para o sprgin, pois não foram criados métodos POST nos controllers */-->
+                    <form th:action="@{/login}" method="post"> <!--/* Os dados são enviados ao Spring Security, pois não há método POST /login nos controllers */-->
                         <div class="mb-3">
                             <label for="username" class="form-label">Usuário</label>
                             <input id="username" name="username" class="form-control"

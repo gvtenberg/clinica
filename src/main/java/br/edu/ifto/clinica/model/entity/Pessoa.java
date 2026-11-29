@@ -9,26 +9,28 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 /**
- * Entidade abstrata base que representa uma pessoa no sistema, agrupando os dados de contato comuns de PessoaFisica e PessoaJuridica
+ * Entidade abstrata que serve de base para todas as pessoas do sistema, reunindo os dados de contato
+ * comuns a PessoaFisica e PessoaJuridica.
  *
- * @Entity indica ao JPA que a classe faz parte do mapeamento de entidades do banco de dados
- * @Inheritance define a estratégia de herança utilizada para o mapeamento da hierarquia no banco de dados
+ * @Entity indica ao JPA que a classe faz parte do mapeamento de entidades do banco de dados.
+ * @Inheritance com TABLE_PER_CLASS cria uma tabela para cada classe concreta (paciente, medico, secretario),
+ * cada uma com todos os atributos herdados. Como Pessoa é abstrata, não existe tabela pessoa
  */
 @Entity
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
 public abstract class Pessoa {
 
     /**
-     * @Id define o atributo como chave primária da entidade
-     * @GeneratedValue com estratégia AUTO delega ao provedor JPA (Hibernate)
-     * a decisão da melhor estratégia, que provavelmente será SEQUENCE
+     * @Id define o atributo como chave primária da entidade.
+     * @GeneratedValue com estratégia AUTO delega ao Hibernate a escolha da estratégia, que neste caso é SEQUENCE.
+     * A estratégia IDENTITY não pode ser usada com TABLE_PER_CLASS, porque o id precisa ser único entre todas as tabelas
      */
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
     /**
-     * O telefone precisa ser formatado da seguinte forma: dois dígitos entre parênteses, espaço,
+     * O telefone deve seguir o formato: dois dígitos entre parênteses, espaço,
      * quatro ou cinco dígitos, hífen e quatro dígitos. Aceita telefone fixo, (63) 1234-5678,
      * e celular, (63) 99123-4567
      */
@@ -38,12 +40,16 @@ public abstract class Pessoa {
     private String telefone;
 
     /**
-     * O e-mail é obrigatório e precisa ser informado no formato nome@domoinio.com
+     * O e-mail é obrigatório e precisa ser informado no formato nome@dominio.com
      */
     @NotBlank(message = "O e-mail é obrigatório")
     @Email(message = "O e-mail deve seguir o formato nome@dominio.com", regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}$")
     private String email;
 
+    /**
+     * Conta de acesso da pessoa, obrigatória só no cadastro. @Valid valida também os campos do Usuario.
+     * @OneToOne com cascade = ALL grava, altera e exclui a conta junto com a pessoa
+     */
     @NotNull(message = "Informe os dados de acesso", groups = Cadastro.class)
     @Valid
     @OneToOne(cascade = CascadeType.ALL)

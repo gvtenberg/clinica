@@ -32,11 +32,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.Optional;
 
 /**
- * Controller responsável pelas operações CRUD da entidade Paciente
- *
- * @Controller indica ao Spring que esta classe trata requisições web e devolve nomes de views
- * @RequestMapping define o prefixo comum a todas as URLs mapeadas nesta classe
- * @Transactional garante que as operações do controller sejam executadas dentro de um contexto transacional
+ * Cadastro, listagem, edição e exclusão de pacientes.
+ * A anotação @Controller indica que a classe trata requisições web, @RequestMapping define o prefixo
+ * comum às suas URLs e @Transactional executa cada método dentro de uma transação
  */
 @Transactional
 @Controller
@@ -50,9 +48,8 @@ public class PacienteController {
     private final PessoaFisicaRepository pessoaFisicaRepository;
 
     /**
-     * @param pacienteRepository repositório entregue automaticamente pelo Spring.
-     * Como a classe possui apenas um construtor, o Spring o utiliza para entregar o
-     * repositório, sem que seja necessário criá-lo manualmente com new
+     * Como a classe tem apenas um construtor, o Spring o utiliza para entregar os repositórios,
+     * sem que seja necessário criá-los com new
      */
     public PacienteController(PacienteRepository pacienteRepository, PerfilRepository perfilRepository,
                               PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository,
@@ -65,11 +62,8 @@ public class PacienteController {
     }
 
     /**
-     * @param paciente objeto vazio adicionado automaticamente ao modelo pelo Spring
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view do formulário de cadastro.
-     * O parâmetro Paciente é incluído no modelo com o nome "paciente", que é o mesmo utilizado
-     * pelo th:object do formulário. Sem ele, o Thymeleaf não conseguiria vincular os campos
+     * Abre o formulário de cadastro. O Spring adiciona o objeto vazio ao modelo com o nome "paciente",
+     * o mesmo usado no th:object do formulário. Sem ele, o Thymeleaf não conseguiria vincular os campos
      */
     @GetMapping("/form")
     public ModelAndView form(Paciente paciente, ModelMap model) {
@@ -77,8 +71,7 @@ public class PacienteController {
     }
 
     /**
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view com a listagem de todos os pacientes
+     * Lista todos os pacientes. O ModelMap leva os dados do controller para a view
      */
     @GetMapping("/list")
     public ModelAndView listar(ModelMap model) {
@@ -87,13 +80,10 @@ public class PacienteController {
     }
 
     /**
-     * @param paciente objeto preenchido com os dados enviados pelo formulário
-     * @param result resultado da validação, que deve ser declarado imediatamente após o objeto validado
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return redirecionamento para a listagem em caso de sucesso, ou o próprio formulário em caso de erro
-     * @PostMapping mapeia requisições HTTP POST, utilizadas no envio de dados que alteram o estado da aplicação
-     * @Valid aciona a verificação das restrições declaradas nos atributos da entidade antes da persistência.
-     * Em caso de erro, o formulário é renderizado na própria resposta do POST, preservando os dados digitados
+     * Salva um novo cadastro. @PostMapping atende requisições POST, usadas no envio de dados que
+     * alteram a aplicação. @Validated verifica as restrições declaradas na entidade, e o BindingResult,
+     * que guarda o resultado dessa verificação, deve vir logo depois do objeto validado.
+     * Em caso de erro, o formulário é exibido novamente com os dados digitados e as mensagens
      */
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Paciente paciente, BindingResult result, ModelMap model, RedirectAttributes attributes,
@@ -104,7 +94,7 @@ public class PacienteController {
         if(result.hasErrors())
             return new ModelAndView("pacientes/form", model); // Retorna ao formulário com os dados preenchidos
 
-        String senhaDigitada = paciente.getUsuario().getSenha(); // guardada antes de virar hash em criarConta()
+        String senhaDigitada = paciente.getUsuario().getSenha(); // Guardada antes de ser codificada em criarConta()
         criarConta(paciente);
         pacienteRepository.save(paciente);
         attributes.addFlashAttribute("sucesso", "Paciente '" + paciente.getNome() + "' cadastrado(a) com sucesso!");
@@ -112,22 +102,18 @@ public class PacienteController {
         if(ehEquipe(authentication))
             return new ModelAndView("redirect:/pacientes/list");
 
-        if(authentication == null) { // visitante: já entra com a conta que acabou de criar
+        if(authentication == null) { // Se for um visitante, ele já entra no sistema com a conta que acabou de criar
             request.login(paciente.getUsuario().getUsuario(), senhaDigitada);
-            request.changeSessionId(); // novo id de sessão após o login
+            request.changeSessionId(); // Gera um novo id de sessão após o login
         }
 
         return new ModelAndView("redirect:/");
     }
 
     /**
-     * @param paciente objeto preenchido com os dados enviados pelo formulário, contendo o identificador
-     * @param result resultado da validação, que deve ser declarado imediatamente após o objeto validado
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return redirecionamento para a listagem em caso de sucesso, ou o próprio formulário em caso de erro.
-     * A validação é necessária também na alteração: sem ela, um campo esvaziado seria detectado apenas
-     * pelo banco durante a gravação, resultando em erro interno em vez de mensagem no formulário.
-     * O repositório utiliza o método save(), que reconhece a presença do ID e realiza a atualização (merge)
+     * Grava as alterações. A validação também é feita aqui, pois sem ela um campo esvaziado só seria
+     * detectado pelo banco, gerando um erro interno em vez de uma mensagem no formulário.
+     * Como o objeto já tem id, o método save() do repositório faz a atualização (merge)
      */
     @PostMapping("/update")
     public ModelAndView update(@Validated({Default.class, Edicao.class}) Paciente paciente, BindingResult result, ModelMap model, RedirectAttributes attributes) {
@@ -143,15 +129,14 @@ public class PacienteController {
     }
 
     /**
-     * @param id identificador do paciente a ser excluído
-     * @param attributes atributos de redirecionamento, utilizados para transportar a mensagem após o redirect
-     * @return redirecionamento para a listagem de pacientes
-     * @PathVariable é utilizado quando o valor da variável é passado diretamente na URL.
-     * A existência de consultas é verificada antes da exclusão para evitar violação de integridade referencial.
+     * Exclui o paciente. Antes, verifica se ele tem consultas ou agendamentos,
+     * para não violar a integridade referencial do banco.
+     * @PathVariable pega o valor que vem na própria URL. A mensagem segue para a listagem
+     * pelo RedirectAttributes, que a mantém depois do redirect
      */
-    @PostMapping("/remove/{id}") // POST: traz mais segurança
+    @PostMapping("/remove/{id}") // POST é mais seguro que GET para alterar dados
     public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
-        Optional<Paciente> pacienteOptional = pacienteRepository.findById(id);    // Para evitar erro de ConstraintViolationException quando o paciente a ser excluído possui consulta cadastrada
+        Optional<Paciente> pacienteOptional = pacienteRepository.findById(id); // Antes de excluir, o paciente é buscado para conferir se tem consultas e evitar o erro ConstraintViolationException
 
         if(pacienteOptional.isEmpty()){
             attributes.addFlashAttribute("erro", "Erro ao remover o paciente com id = " + id);
@@ -172,11 +157,8 @@ public class PacienteController {
     }
 
     /**
-     * @param id identificador do paciente a ser editado
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view do formulário preenchido com os dados do paciente.
-     * É utilizado o mesmo formulário do cadastro. A distinção entre inclusão e alteração é feita
-     * na view pela verificação do identificador do objeto, que define a URL de destino do formulário
+     * Abre o formulário preenchido com os dados do registro. É o mesmo formulário do cadastro,
+     * e a view usa o id do objeto para decidir se envia os dados para /save ou para /update
      */
     @GetMapping("/edit/{id}")
     public ModelAndView edit(@PathVariable("id") Long id, ModelMap model) {
@@ -185,8 +167,8 @@ public class PacienteController {
     }
 
     /**
-     * Monta a conta de acesso da pessoa com o perfil inicial e a senha codificada.
-     * Aproveita do formulário somente o usuário e a senha
+     * Cria a conta de acesso com o perfil inicial e a senha codificada.
+     * Do formulário, aproveita apenas o usuário e a senha
      */
     private void criarConta(Paciente paciente) {
         Perfil perfil = perfilRepository.findByNome("PACIENTE");
@@ -197,13 +179,13 @@ public class PacienteController {
         Usuario digitado = paciente.getUsuario();
         Usuario conta = new Usuario(digitado.getUsuario(), passwordEncoder.encode(digitado.getSenha()));
         conta.adicionarPerfil(perfil);
-        paciente.setId(null); // cadastro não sobrescreve uma pessoa existente
+        paciente.setId(null); // Assim o cadastro não sobrescreve uma pessoa existente
         paciente.setUsuario(conta);
     }
 
     /**
-     * @param authentication dados de quem está logado, ou null quando é um visitante
-     * @return true se quem está cadastrando é secretário ou administrador
+     * Retorna true se quem está cadastrando é secretário ou administrador.
+     * O parâmetro authentication é null quando o cadastro é feito por um visitante
      */
     private boolean ehEquipe(Authentication authentication) {
         if (authentication == null) {
@@ -220,7 +202,7 @@ public class PacienteController {
     }
 
     /**
-     * Na edição, mantém a conta que está no banco e troca a senha somente se ela foi preenchida
+     * Na edição, mantém a conta que está no banco e troca a senha somente se uma nova foi digitada
      */
     private void atualizarConta(Paciente paciente) {
         Usuario conta = pacienteRepository.findById(paciente.getId()).orElseThrow().getUsuario();
@@ -234,7 +216,8 @@ public class PacienteController {
     }
 
     /**
-     * Registra erro se o CPF pertence a outro paciente, médico ou secretário. Na edição, o próprio registro não conta como repetido
+     * Registra erro se o CPF pertence a outro paciente, médico ou secretário.
+     * Na edição, o próprio registro não é considerado repetido
      */
     private void validaCpf(Paciente paciente, BindingResult result) {
         PessoaFisica existente = pessoaFisicaRepository.findByCpf(paciente.getCpf());

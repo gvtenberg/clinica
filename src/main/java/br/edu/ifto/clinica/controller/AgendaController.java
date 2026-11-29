@@ -23,9 +23,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
- * Controller dos horários da agenda.
- * O médico cadastra e exclui só os próprios horários; o secretário e o administrador
- * escolhem o médico. Todos os perfis veem os horários livres
+ * Cadastro, listagem e exclusão dos horários da agenda.
+ * O médico gerencia apenas os próprios horários, enquanto o secretário e o administrador
+ * escolhem o médico. Todos os perfis podem ver os horários livres
  */
 @Transactional
 @Controller
@@ -41,9 +41,9 @@ public class AgendaController {
     }
 
     /**
-     * @param usuarioLogado usuário autenticado, entregue pelo Spring Security
-     * @return formulário de cadastro de horário. Para o médico, já vem com ele e com o seu valor padrão;
-     * para o secretário e o administrador, vem a lista de médicos
+     * Abre o formulário de cadastro de horário. O usuário logado é entregue pelo Spring Security
+     * (@AuthenticationPrincipal). Para o médico, o formulário já vem com o seu nome e o seu valor padrão.
+     * Para o secretário e o administrador, vem a lista de médicos
      */
     @GetMapping("/form")
     public ModelAndView form(Agenda agenda, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
@@ -60,7 +60,7 @@ public class AgendaController {
     }
 
     /**
-     * @return horários livres de agora em diante: o médico vê só os seus; os demais perfis veem todos
+     * Lista os horários livres a partir do momento atual. O médico vê apenas os seus
      */
     @GetMapping("/list")
     public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
@@ -78,9 +78,9 @@ public class AgendaController {
     }
 
     /**
-     * Salva um novo horário. O médico logado é sempre o dono do horário, mesmo que outro médico
-     * seja enviado no formulário (alterado pelo F12, por exemplo).
-     * Valor e duração são copiados do médico; o valor digitado, se houver, substitui o padrão
+     * Salva um novo horário. Quando o usuário logado é médico, o horário é sempre dele, mesmo que
+     * outro médico seja enviado no formulário (por exemplo, alterando a página pelo F12).
+     * A duração é copiada do médico. O valor também, a menos que outro tenha sido digitado
      */
     @PostMapping("/save")
     public ModelAndView save(@Valid Agenda agenda, BindingResult result, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
@@ -88,13 +88,13 @@ public class AgendaController {
         Medico medico;
 
         if(medicoLogado != null) {
-            medico = medicoLogado; // Se o usuário logado for o médico, a agenda é dele
+            medico = medicoLogado; // Se o usuário logado for médico, o horário é dele
         } else if(agenda.getMedico() == null || agenda.getMedico().getId() == null) {
-            medico = null; // Se o secretário ou o Admin esquecer de escolher o médico no cadastro da agenda
+            medico = null; // O secretário ou o administrador não escolheu o médico no formulário
         } else {
-            medico = medicoRepository.findById(agenda.getMedico().getId()).orElse(null); // Pega id informado na edição da agenda e procura médico no banco
+            medico = medicoRepository.findById(agenda.getMedico().getId()).orElse(null); // Busca no banco o médico escolhido no formulário
         }
-        agenda.setMedico(medico); // Define o médico da agenda
+        agenda.setMedico(medico); // Define o médico do horário
 
         validaHorario(agenda, result);
 
@@ -106,7 +106,7 @@ public class AgendaController {
         }
 
         if(agenda.getValor() == null)
-            agenda.setValor(medico.getValorConsulta()); // Se o campo valor foi deixado em branco, usa o valor padrão do médico
+            agenda.setValor(medico.getValorConsulta()); // Se o campo valor ficou em branco, usa o valor padrão do médico
 
         agenda.setDuracao(medico.getDuracaoConsulta());
         agenda.setSituacao(Agenda.Situacao.DISPONIVEL);
@@ -117,11 +117,12 @@ public class AgendaController {
     }
 
     /**
-     * Exclui um horário. Por POST, como os outros Excluir do projeto (exige o token CSRF)
+     * Exclui um horário livre e sem histórico de agendamentos. O médico só exclui os seus.
+     * Usa POST, como as demais exclusões do sistema, para exigir o token CSRF
      */
-    @PostMapping("/remove/{id}") // POST: traz mais segurança
+    @PostMapping("/remove/{id}") // POST é mais seguro que GET para alterar dados
     public ModelAndView remove(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
-        Agenda agenda = agendaRepository.findById(id).orElse(null);  // null quando o horário não existe
+        Agenda agenda = agendaRepository.findById(id).orElse(null); // Retorna null quando o horário não existe
 
         if(agenda == null){
             attributes.addFlashAttribute("erro", "Horário não encontrado");
@@ -130,7 +131,7 @@ public class AgendaController {
 
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
 
-        if(medicoLogado != null && !medicoLogado.getId().equals(agenda.getMedico().getId())) { // Médico tentando excluir a agenda de outro médico
+        if(medicoLogado != null && !medicoLogado.getId().equals(agenda.getMedico().getId())) { // Médico tentando excluir o horário de outro médico
             attributes.addFlashAttribute("erro", "Você só pode excluir os seus horários");
         } else if(agenda.getSituacao() != Agenda.Situacao.DISPONIVEL) {
             attributes.addFlashAttribute("erro", "Só é possível excluir horários sem consulta agendada");
@@ -145,8 +146,8 @@ public class AgendaController {
     }
 
     /**
-     * Verificações que dependem de outros dados (médico, hora atual, banco) e por isso
-     * não cabem nas anotações da entidade
+     * Verificações que dependem de outros dados (médico, hora atual e banco) e por isso
+     * não podem ser feitas pelas anotações da entidade
      */
     private void validaHorario(Agenda agenda, BindingResult result) {
         if (agenda.getMedico() == null) {
@@ -155,7 +156,7 @@ public class AgendaController {
         }
 
         if (agenda.getData() == null || agenda.getHorario() == null)
-            return;   // As mensagens de @NotNull já foram geradas pelo @Valid
+            return; // As mensagens de @NotNull já foram geradas pelo @Valid
 
         if (LocalDateTime.of(agenda.getData(), agenda.getHorario()).isBefore(LocalDateTime.now()))
             result.rejectValue("horario", "horario.passado", "Não é possível cadastrar um horário no passado");

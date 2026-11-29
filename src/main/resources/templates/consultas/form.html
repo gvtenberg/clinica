@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Edição da observação de uma consulta (ConsultaController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head('Editar consulta')}"></head>
@@ -7,7 +8,7 @@
 <main class="container-md">
     <h1>Editar consulta</h1>
 
-    <!--/* Paciente, médico, data e valor vêm do agendamento e só são mostrados; só a observação é enviada */-->
+    <!--/* Paciente, médico, data e valor vêm do agendamento e são apenas exibidos. Só a observação é enviada */-->
     <dl class="row">
         <dt class="col-sm-2">Paciente</dt>
         <dd class="col-sm-10" th:text="${consulta.paciente.nome}"></dd>

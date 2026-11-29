@@ -11,23 +11,26 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
-@Configuration // classe de configuração
-@EnableWebSecurity // indica que serão definidas configurações personalizadas de segurança
+/**
+ * Configuração do Spring Security. Define quais páginas cada perfil pode acessar e como é feito o login
+ */
+@Configuration // Classe de configuração
+@EnableWebSecurity // Indica que serão definidas configurações personalizadas de segurança
 public class SecurityConfiguration {
 
     /**
      * @param http objeto fornecido pelo Spring para configurar a segurança das requisições HTTP
-     * @return a cadeia de filtros de segurança aplicada a todas as requisições
+     * @return a cadeia de filtros de segurança aplicada a todas as requisições.
      * As regras são avaliadas na ordem em que aparecem e a primeira que corresponder é aplicada.
      * Por isso, as regras mais específicas (como /pacientes/remove/**) vêm antes das mais gerais
-     * (como /pacientes/**), e anyRequest() fica por último.
+     * (como /pacientes/**), e anyRequest() fica por último
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        // Arquivos estáticos: acessíveis sem login
-                        .requestMatchers("/css/**", "/js/**", "/images/**").permitAll() // O / foi removido para cair direto na tela de login
+                        // Arquivos estáticos acessíveis sem login
+                        .requestMatchers("/css/**", "/js/**", "/images/**").permitAll() // O "/" foi retirado daqui para que o visitante seja levado direto à tela de login
 
                         // O paciente pode fazer o próprio cadastro, sem login
                         .requestMatchers("/pacientes/form").permitAll()
@@ -36,7 +39,7 @@ public class SecurityConfiguration {
                         // Cada médico ou paciente vê somente as próprias consultas
                         .requestMatchers("/consultas/minhas").hasAnyRole("MEDICO", "PACIENTE")
 
-                        // Todos os perfis veem os agendamentos (cada um os seus); o médico não agenda, não confirma nem cancela
+                        // Todos os perfis veem os agendamentos (cada um os seus), mas o médico não agenda, não confirma nem cancela
                         .requestMatchers("/agendamentos/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                         .requestMatchers("/agendamentos/**").hasAnyRole("PACIENTE", "SECRETARIO", "ADMIN")
 
@@ -50,7 +53,7 @@ public class SecurityConfiguration {
                         // Somente o administrador exclui consultas
                         .requestMatchers("/consultas/remove/**").hasRole("ADMIN")
 
-                        // Consultas são gerenciadas pelo secretário e administrador
+                        // As consultas são gerenciadas pelo secretário e pelo administrador
                         .requestMatchers("/consultas/**").hasAnyRole("SECRETARIO", "ADMIN")
 
                         // Somente o administrador exclui pacientes
@@ -64,25 +67,25 @@ public class SecurityConfiguration {
                         // Somente o administrador gerencia secretários
                         .requestMatchers("/secretarios/**").hasRole("ADMIN")
                         
-                        .anyRequest().authenticated() // demais requisições exigem usuário autenticado
+                        .anyRequest().authenticated() // As demais requisições exigem usuário autenticado
                 )
                 .formLogin(form -> form
-                        .loginPage("/login") // URL da página de login que criaremos
-                        .defaultSuccessUrl("/") // sem "true": volta para a página que o usuário tentou acessar antes
-                        .permitAll() // a página de login é acessível sem autenticação
+                        .loginPage("/login") // Endereço da página de login do sistema (LoginController)
+                        .defaultSuccessUrl("/") // Sem o "true", volta para a página que o usuário tentou acessar antes do login
+                        .permitAll() // A página de login é acessível sem autenticação
                 )
-                .httpBasic(withDefaults()) // autenticação básica (usuário e senha no cabeçalho HTTP)
+                .httpBasic(withDefaults()) // Autenticação básica (usuário e senha no cabeçalho HTTP)
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
                         .permitAll()
                 )
-                .rememberMe(withDefaults()); // mantém o usuário autenticado após fechar o navegador
+                .rememberMe(withDefaults()); // Mantém o usuário autenticado depois de fechar o navegador ("Lembrar de mim")
         return http.build();
     }
 
     /**
      * Instancia o codificador BCrypt e deixa seu controle sob responsabilidade do Spring.
-     * Sempre que o Spring Security precisar codificar ou comparar uma senha, utilizará este bean.
+     * Sempre que o Spring Security precisar codificar ou comparar uma senha, utilizará este bean
      */
     @Bean
     public PasswordEncoder passwordEncoder() {

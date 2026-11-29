@@ -5,25 +5,23 @@ import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * @Configuration para indicar ao Spring que essa é uma classe de configuração.
- * Em seguida, é preciso estender a classe WebMvcConfigurerAdapter.
+ * Configuração do Spring MVC. A anotação @Configuration indica ao Spring que esta é uma classe
+ * de configuração, e a interface WebMvcConfigurer permite personalizar o comportamento do MVC
  * @author fagno
  */
 @Configuration
 public class ConfiguracaoSpringMvc implements WebMvcConfigurer {
 
     /**
-     * Com a chamada a registry.addViewController(), estamos registrando um controller automático,
-     * definido pelo próprio Spring, para atender a requisições direcionadas à URL / e /home. E com a chamada
-     * a setViewName(), sempre que a aplicação receber uma requisição para um desses endereços, a view home,
-     * criada na última aula, será exibida.
-     * @param registry
+     * Registra controllers automáticos, que apenas exibem uma view sem a necessidade de um controller próprio.
+     * As linhas comentadas abaixo foram usadas nas aulas. Desde a Atividade 9, a página inicial é atendida
+     * pelo HomeController, porque passou a exibir dados do banco
      */
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
 //        registry.addViewController("/").setViewName("redirect:/consultas/list");
 //        registry.addRedirectViewController("/","/consultas/list");
 //        registry.addViewController("/").setViewName("forward:/consultas/list");
-//        registry.addViewController("/").setViewName("/home"); // Atividade 9: a página inicial agora tem dados, então é atendida pelo HomeController
+//        registry.addViewController("/").setViewName("/home"); // Na Atividade 9, a página inicial passou a exibir dados e agora é atendida pelo HomeController
     }
 }

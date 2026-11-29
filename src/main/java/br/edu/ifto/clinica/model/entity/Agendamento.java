@@ -10,18 +10,25 @@ import java.time.LocalDateTime;
  * Entidade que representa o agendamento de um paciente em um horário da agenda.
  * Um horário pode ter vários agendamentos ao longo do tempo: quando um agendamento é cancelado,
  * o horário volta a ficar livre e pode ser agendado de novo, e o cancelado fica no histórico
+ *
+ * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
  */
 @Entity
 public class Agendamento implements Serializable {
 
     /**
      * Situações possíveis de um agendamento (mesmo padrão do Agenda.Situacao).
-     * REALIZADO: a chegada do paciente foi registrada e a consulta foi criada
+     * REALIZADO significa que a chegada do paciente foi registrada e a consulta foi criada
      */
     public enum Situacao {
         AGENDADO, REALIZADO, CANCELADO
     }
 
+    /**
+     * @Id define o atributo como chave primária da entidade.
+     * @GeneratedValue com estratégia IDENTITY delega ao banco de dados a geração do valor,
+     * por meio de coluna autoincremento
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -34,7 +41,7 @@ public class Agendamento implements Serializable {
     private Agenda agenda;
 
     /**
-     * @ManyToOne: um horário pode ter vários agendamentos (os cancelados ficam no histórico)
+     * @ManyToOne: um paciente pode ter vários agendamentos, e cada agendamento pertence a um paciente
      */
     @ManyToOne
     @JoinColumn(name = "id_paciente", nullable = false)
@@ -45,20 +52,20 @@ public class Agendamento implements Serializable {
     private Situacao situacao;
 
     /**
-     * true quando o paciente confirmou que vai comparecer
+     * Fica true quando o paciente confirma que vai comparecer
      */
     @Column(nullable = false)
     private boolean confirmado;
 
     /**
-     * Preenchido só no cancelamento; o controller verifica se foi informado
+     * Preenchido só no cancelamento. O controller verifica se o motivo foi informado
      */
     @Column(length = 255)
     private String motivoCancelamento;
 
     /**
-     * Consulta criada ao registrar a chegada (null enquanto não chegou).
-     * mappedBy: a chave estrangeira fica na tabela consulta, no atributo agendamento da classe Consulta
+     * Consulta criada ao registrar a chegada (fica null enquanto o paciente não chega).
+     * Com mappedBy, a chave estrangeira fica na tabela consulta, no atributo agendamento da classe Consulta
      */
     @OneToOne(mappedBy = "agendamento")
     private Consulta consulta;

@@ -15,7 +15,7 @@
            pattern="\d{3}\.\d{3}\.\d{3}-\d{2}" minlength="14" maxlength="14" title="Formato esperado: 123.456.789-00" required>
 </div>
 
-<!--/* maximo é a data mais recente que o navegador aceita */-->
+<!--/* O parâmetro maximo é a data mais recente que o navegador aceita */-->
 <div th:fragment="nascimento(largura, maximo)" class="mb-3" th:classappend="${largura}">
     <label class="form-label" for="dataNascimento">Data de nascimento:</label>
     <input class="form-control" id="dataNascimento" type="date" th:field="*{dataNascimento}" th:errorclass="is-invalid"
@@ -36,7 +36,7 @@
     </div>
 </div>
 
-<!--/* novo é true no cadastro e false na edição */-->
+<!--/* O parâmetro novo é true no cadastro e false na edição */-->
 <div th:fragment="conta" class="row">
     <div class="col-md-6 mb-3">
         <label class="form-label" for="usuario">Usuário:</label>

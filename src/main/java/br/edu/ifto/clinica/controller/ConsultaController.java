@@ -18,15 +18,12 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Controller das consultas.
- * A partir da Atividade 9 não existe cadastro manual: a consulta é criada ao registrar a chegada
- * do paciente (método chegada). Na edição, só a observação pode ser alterada.
- * Somente o administrador exclui, e o agendamento volta para AGENDADO
- *
- * @Controller indica ao Spring que esta classe trata requisições web e devolve nomes de views
- * @RequestMapping define o prefixo comum a todas as URLs mapeadas nesta classe
- * @Transactional: criar a consulta e mudar o agendamento para REALIZADO são gravados juntos;
- * se algo falhar, nenhum dos dois é gravado (o mesmo vale para a exclusão)
+ * Listagem, edição e exclusão das consultas.
+ * Desde a Atividade 9 não existe cadastro manual. A consulta é criada quando a chegada do paciente
+ * é registrada (método chegada), e na edição só a observação pode ser alterada.
+ * A anotação @Controller indica que a classe trata requisições web, e @RequestMapping define
+ * o prefixo comum às suas URLs. Com @Transactional, a consulta e a nova situação do agendamento
+ * são gravadas juntas. Se algo falhar, nenhuma das duas alterações é gravada (o mesmo vale para a exclusão)
  */
 @Transactional
 @Controller
@@ -39,8 +36,8 @@ public class ConsultaController {
     private final AgendamentoRepository agendamentoRepository;
 
     /**
-     * Como a classe possui apenas um construtor, o Spring o utiliza para entregar os
-     * repositórios, sem que seja necessário criá-los manualmente com new
+     * Como a classe tem apenas um construtor, o Spring o utiliza para entregar os repositórios,
+     * sem que seja necessário criá-los com new
      */
     public ConsultaController(ConsultaRepository consultaRepository, MedicoRepository medicoRepository,
                               PacienteRepository pacienteRepository, AgendamentoRepository agendamentoRepository) {
@@ -51,8 +48,7 @@ public class ConsultaController {
     }
 
     /**
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view com a listagem de todas as consultas, da mais antiga para a mais nova
+     * Lista todas as consultas, da mais antiga para a mais recente
      */
     @GetMapping("/list")
     public ModelAndView listar(ModelMap model) {
@@ -61,10 +57,10 @@ public class ConsultaController {
     }
 
     /**
-     * Registra a chegada do paciente: cria a consulta e muda o agendamento para REALIZADO.
-     * Só no dia do horário; o médico só nos seus horários; o secretário e o administrador em qualquer horário.
-     * Por POST, como confirmar e cancelar, porque grava dados (o Spring Security exige o token CSRF)
-     * @param id identificador do agendamento
+     * Registra a chegada do paciente, cria a consulta e muda a situação do agendamento para REALIZADO.
+     * Só é permitido no dia do horário. O médico registra apenas nos seus horários, e o secretário
+     * e o administrador, em qualquer horário. Usa POST, como confirmar e cancelar, porque grava dados
+     * (o Spring Security exige o token CSRF)
      */
     @PostMapping("/chegada/{id}")
     public ModelAndView chegada(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
@@ -90,7 +86,7 @@ public class ConsultaController {
 
         Consulta consulta = new Consulta();
         consulta.setAgendamento(agendamento);
-        consulta.setValor(agendamento.getAgenda().getValor()); // O valor vem do horário (que já foi copiado do médico)
+        consulta.setValor(agendamento.getAgenda().getValor()); // O valor vem do horário, que já tinha sido copiado do médico
         agendamento.setSituacao(Agendamento.Situacao.REALIZADO);
 
         consultaRepository.save(consulta);
@@ -100,8 +96,7 @@ public class ConsultaController {
     }
 
     /**
-     * @param id identificador da consulta a ser editada
-     * @return formulário que mostra os dados da consulta e deixa alterar só a observação
+     * Abre o formulário de edição, que mostra os dados da consulta e permite alterar apenas a observação
      */
     @GetMapping("/edit/{id}")
     public ModelAndView edit(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
@@ -117,8 +112,8 @@ public class ConsultaController {
     }
 
     /**
-     * Grava só a observação. O formulário envia o id e a observação; a consulta completa é buscada
-     * no banco, então valor e agendamento não mudam, mesmo que alguém altere o formulário pelo F12
+     * Grava apenas a observação. A consulta completa é buscada no banco, de modo que o valor e
+     * o agendamento não mudam, mesmo que o formulário seja alterado pelo F12
      */
     @PostMapping("/update")
     public ModelAndView update(Consulta dados, RedirectAttributes attributes) {
@@ -136,11 +131,10 @@ public class ConsultaController {
     }
 
     /**
-     * Exclui a consulta (somente o administrador, pela SecurityConfiguration) e volta o agendamento
-     * para AGENDADO, como se a chegada não tivesse sido registrada. O horário continua ocupado
-     * @param id identificador da consulta a ser excluída
+     * Exclui a consulta e volta o agendamento para AGENDADO, como se a chegada não tivesse sido
+     * registrada. O horário continua ocupado. Apenas o administrador tem acesso (SecurityConfiguration)
      */
-    @PostMapping("/remove/{id}") // POST: traz mais segurança
+    @PostMapping("/remove/{id}") // POST é mais seguro que GET para alterar dados
     public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
         Consulta consulta = consultaRepository.findById(id).orElse(null);
 
@@ -160,37 +154,32 @@ public class ConsultaController {
     }
 
     /**
-     * @param id identificador do paciente
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view com todas as consultas do paciente informado.
-     * Atende ao requisito de visualizar todas as consultas de um paciente. A entidade Paciente é extraída
-     * do Optional retornado pelo repositório para ser exibida nos detalhes do cabeçalho da view.
+     * Exibe todas as consultas de um paciente, atendendo ao requisito de visualizar as consultas
+     * de um paciente. O paciente é extraído do Optional retornado pelo repositório e enviado à view,
+     * para que os seus dados apareçam no cabeçalho da página
      */
     @GetMapping("/paciente/{id}")
     public ModelAndView consultaPaciente(@PathVariable("id") Long id, ModelMap model) {
         model.addAttribute("consultas", pacienteRepository.findConsultasById(id));
-        model.addAttribute("paciente", pacienteRepository.findById(id).orElseThrow()); // Para a view mostrar mais dados
+        model.addAttribute("paciente", pacienteRepository.findById(id).orElseThrow()); // Para a view mostrar os dados do paciente
         return new ModelAndView("consultas/detalhes", model);
     }
 
     /**
-     * @param id identificador do médico
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view com todas as consultas realizadas pelo médico informado.
-     * Atende ao requisito de visualizar todas as consultas realizadas por um médico. A entidade Medico é extraída
-     * do Optional retornado pelo repositório para ser exibida nos detalhes do cabeçalho da view.
+     * Exibe todas as consultas realizadas por um médico, atendendo ao requisito de visualizar as consultas
+     * de um médico. O médico é extraído do Optional retornado pelo repositório e enviado à view,
+     * para que os seus dados apareçam no cabeçalho da página
      */
     @GetMapping("/medico/{id}")
     public ModelAndView consultaMedico(@PathVariable("id") Long id, ModelMap model) {
         model.addAttribute("consultas", medicoRepository.findConsultasById(id));
-        model.addAttribute("medico", medicoRepository.findById(id).orElseThrow()); // Para a view mostrar mais dados
+        model.addAttribute("medico", medicoRepository.findById(id).orElseThrow()); // Para a view mostrar os dados do médico
         return new ModelAndView("consultas/detalhes", model);
     }
 
     /**
-     * @param usuarioLogado usuário autenticado, entregue pelo Spring Security
-     * @param model objeto utilizado para transportar dados do controller para a view
-     * @return view com as consultas do paciente ou do médico que está logado
+     * Exibe as consultas do paciente ou do médico que está logado. O usuário logado é entregue
+     * pelo Spring Security (@AuthenticationPrincipal)
      */
     @GetMapping("/minhas")
     public ModelAndView minhasConsultas(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {

@@ -6,7 +6,7 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>4.1.1</version>
-        <relativePath/> <!-- lookup parent from repository -->
+        <relativePath/> <!-- Busca o projeto pai no repositório do Maven -->
     </parent>
     <groupId>br.edu.ifto</groupId>
     <artifactId>clinica</artifactId>
@@ -56,7 +56,7 @@
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- Persist data in SQL stores with Java Persistence API using Spring Data and Hibernate.-->
+        <!-- JPA com Spring Data e Hibernate, para gravar os dados no banco -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>

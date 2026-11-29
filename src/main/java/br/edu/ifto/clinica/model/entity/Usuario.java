@@ -9,25 +9,51 @@ import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Conta de acesso ao sistema, com o nome de usuário, a senha codificada e os perfis.
+ * Cada paciente, médico ou secretário tem uma conta
+ *
+ * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
+ */
 @Entity
 public class Usuario {
 
+    /**
+     * @Id define o atributo como chave primária da entidade.
+     * @GeneratedValue com estratégia IDENTITY delega ao banco de dados a geração do valor,
+     * por meio de coluna autoincremento
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * O nome de usuário é obrigatório só no cadastro (grupo Cadastro), pois não é alterado na edição.
+     * unique = true impede, no banco, duas contas com o mesmo nome de usuário
+     */
     @NotBlank(message = "O usuário é obrigatório", groups = Cadastro.class)
     @Size(max = 50, message = "O usuário deve ter no máximo 50 caracteres", groups = Cadastro.class)
     @Column(nullable = false, unique = true, length = 50)
     private String usuario;
 
+    /**
+     * A senha é obrigatória no cadastro. Na edição pode ficar em branco, e então a senha atual é mantida.
+     * A coluna tem 100 caracteres porque guarda o hash, que é maior que a senha digitada
+     */
     @NotBlank(message = "A senha é obrigatória", groups = Cadastro.class)
     @Size(max = 50, message = "A senha deve ter no máximo 50 caracteres", groups = {Cadastro.class, Edicao.class})
     @Column(nullable = false, length = 100)
-    private String senha; // hash BCrypt
+    private String senha; // Guardada como hash BCrypt, nunca em texto puro
 
+    /**
+     * Conta inativa não consegue entrar no sistema (UsuarioDetailsService)
+     */
     private boolean ativo = true;
 
+    /**
+     * @ManyToMany: um usuário pode ter vários perfis, e um perfil pode pertencer a vários usuários.
+     * @JoinTable define a tabela de ligação usuario_perfil e as suas duas chaves estrangeiras
+     */
     @ManyToMany
     @JoinTable(name = "usuario_perfil",
             joinColumns = @JoinColumn(name = "usuario_id"),
@@ -41,6 +67,9 @@ public class Usuario {
         this.senha = senha;
     }
 
+    /**
+     * Adiciona um perfil à conta, usado ao criar a conta no cadastro
+     */
     public void adicionarPerfil(Perfil perfil) {
         perfis.add(perfil);
         perfil.getUsuarios().add(this);

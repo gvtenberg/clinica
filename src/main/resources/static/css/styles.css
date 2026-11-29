@@ -1,4 +1,5 @@
 /* ===== Base ===== */
+/* Fonte, tamanho e cores de todas as páginas */
 body {
     font-family: Arial, Helvetica, sans-serif;
     font-size: 18px;
@@ -7,15 +8,18 @@ body {
     background-color: #f7f5f2;
 }
 
+/* Cor dos links do Bootstrap, no verde do sistema */
 :root {
     --bs-link-color-rgb: 15, 92, 86;
     --bs-link-hover-color-rgb: 11, 67, 63;
 }
 
+/* Largura máxima do conteúdo das páginas */
 .container-md {
     max-width: 1140px;
 }
 
+/* Título de cada página, com a linha verde embaixo */
 h1 {
     font-size: 26px;
     color: #0f5c56;
@@ -25,6 +29,7 @@ h1 {
 }
 
 /* ===== Navbar ===== */
+/* Fundo verde e texto branco, no lugar das cores do tema escuro do Bootstrap */
 .navbar, .navbar[data-bs-theme="dark"] {
     background-color: #0f5c56;
     --bs-navbar-color: rgba(255, 255, 255, 0.85);
@@ -34,12 +39,14 @@ h1 {
     --bs-navbar-brand-hover-color: #ffffff;
 }
 
+/* Item do menu da página atual (definido pelo paginaAtual) */
 .navbar .nav-link.active {
     background-color: #0b433f;
     border-radius: 6px;
 }
 
 /* ===== Links dentro das tabelas ===== */
+/* Links de texto nas tabelas (nomes), sem o sublinhado até passar o mouse */
 td a:not(.btn) {
     color: #062e2b;
     text-decoration: none;
@@ -52,17 +59,20 @@ td a:not(.btn):hover {
 }
 
 /* ===== Formulários ===== */
+/* Borda e sombra verdes no campo selecionado, no lugar do azul do Bootstrap */
 .form-control:focus, .form-select:focus, .form-check-input:focus {
     border-color: #0f5c56;
     box-shadow: 0 0 0 0.25rem rgba(15, 92, 86, 0.25);
 }
 
+/* Caixa de marcar ("Lembrar de mim" no login) marcada em verde, no lugar do azul do Bootstrap */
 .form-check-input:checked {
     background-color: #0f5c56;
     border-color: #0f5c56;
 }
 
-/* ===== Botões — sobrescrevendo as variáveis do Bootstrap ===== */
+/* ===== Botões (sobrescrevendo as variáveis do Bootstrap) ===== */
+/* Botão principal verde (Entrar, Salvar, Cadastrar), inclusive quando é desativado pelo interface.js */
 .btn-primary {
     --bs-btn-color: #ffffff;
     --bs-btn-bg: #0f5c56;
@@ -79,6 +89,7 @@ td a:not(.btn):hover {
     --bs-btn-focus-shadow-rgb: 15, 92, 86;
 }
 
+/* Botão de contorno verde (ex.: "Cadastre-se como paciente" no login), no lugar do azul do Bootstrap */
 .btn-outline-primary {
     --bs-btn-color: #0f5c56;
     --bs-btn-border-color: #0f5c56;
@@ -93,6 +104,7 @@ td a:not(.btn):hover {
     --bs-btn-focus-shadow-rgb: 15, 92, 86;
 }
 
+/* Botão de contorno amarelo-escuro das listas (Editar e Registrar chegada) */
 .btn-outline-editar {
     --bs-btn-color: #9a6700;
     --bs-btn-bg: transparent;
@@ -108,6 +120,7 @@ td a:not(.btn):hover {
     --bs-btn-disabled-border-color: #9a6700;
 }
 
+/* Botão de contorno vermelho das listas (Excluir e Cancelar) */
 .btn-outline-excluir {
     --bs-btn-color: #c0392b;
     --bs-btn-bg: transparent;
@@ -123,6 +136,7 @@ td a:not(.btn):hover {
     --bs-btn-disabled-border-color: #c0392b;
 }
 
+/* Botão de contorno verde das listas (Consultas e Confirmar presença) */
 .btn-outline-consultas {
     --bs-btn-color: #0f5c56;
     --bs-btn-bg: transparent;
@@ -138,11 +152,12 @@ td a:not(.btn):hover {
     --bs-btn-disabled-border-color: #0f5c56;
 }
 
+/* Sombra cinza no botão selecionado pelo teclado */
 .btn:focus-visible {
     box-shadow: 0 0 0 0.25rem rgba(31, 41, 55, 0.25);
 }
 
-/* Vermelho cheio, para a ação principal de uma tela de exclusão ou cancelamento (mesmo vermelho do Excluir) */
+/* Botão vermelho cheio para confirmar uma exclusão ou um cancelamento (mesmo vermelho do Excluir) */
 .btn-excluir {
     --bs-btn-color: #ffffff;
     --bs-btn-bg: #c0392b;
@@ -158,30 +173,36 @@ td a:not(.btn):hover {
 }
 
 /* ===== Tabelas ===== */
+/* Cor da linha ao passar o mouse */
 .table {
     --bs-table-hover-bg: rgba(15, 92, 86, 0.14);
     font-size: 16px; /* As tabelas usam 16px (o resto da página usa 18px) para caberem mais colunas */
 }
 
+/* Cabeçalho das tabelas em verde */
 .table thead th {
     background-color: #0f5c56;
     color: #ffffff;
 }
 
+/* Valores numéricos alinhados à direita */
 td.numero {
     text-align: right;
 }
 
+/* Impede que o texto dos botões quebre em duas linhas */
 td .btn {
     white-space: nowrap;
 }
 
 /* ===== Foco ===== */
+/* Contorno escuro em qualquer elemento selecionado pelo teclado (acessibilidade) */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
     outline: 3px solid #1f2937;
     outline-offset: 2px;
 }
 
+/* Na navbar verde, o contorno é branco para ser visível */
 .navbar .nav-link:focus-visible,
 .navbar .navbar-brand:focus-visible,
 .navbar .navbar-toggler:focus-visible,

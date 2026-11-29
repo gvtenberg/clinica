@@ -9,17 +9,23 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+/**
+ * Interface de repositório responsável pelas operações de acesso aos dados da entidade Agenda.
+ * Ao estender JpaRepository, o Spring Data JPA cria automaticamente a implementação concreta
+ * desta interface em tempo de execução, disponibilizando métodos prontos para operações CRUD.
+ * Os parâmetros genéricos <Agenda, Long> indicam a entidade gerenciada e o tipo da sua chave primária
+ */
 public interface AgendaRepository extends JpaRepository<Agenda, Long> {
 
     /**
-     * Busca pelo nome do método (como o findByCpf): o Spring monta a consulta a partir de
+     * Busca pelo nome do método, como o findByCpf. O Spring monta a consulta a partir de
      * "Medico Id", "Data" e "Horario". Retorna null quando o horário ainda não existe
      */
     Agenda findByMedicoIdAndDataAndHorario(Long idMedico, LocalDate data, LocalTime horario);
 
     /**
-     * Horários de todos os médicos em uma situação, de agora em diante:
-     * dias seguintes a hoje, ou hoje a partir da hora atual
+     * Horários de todos os médicos em uma situação, de agora em diante, ou seja,
+     * nos próximos dias ou hoje a partir da hora atual
      */
     @Query("select a from Agenda a where a.situacao = :situacao " +
             "and (a.data > :hoje or (a.data = :hoje and a.horario >= :agora)) " +

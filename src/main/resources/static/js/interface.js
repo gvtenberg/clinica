@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.querySelectorAll('[data-confirmar]').forEach(function (botao) {
             botao.addEventListener('click', function (evento) {
-                evento.preventDefault();      // Não envia agora: espera a confirmação
+                evento.preventDefault();      // Não envia agora, espera a confirmação
                 formulario = botao.form;      // O formulário (POST) em que o botão está
                 texto.textContent = botao.dataset.confirmar;
                 botaoConfirmar.disabled = false;
@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Ao voltar para a página pelo botão Voltar do navegador, ela pode vir da memória com os botões ainda desativados
+// Ao voltar pelo botão Voltar do navegador, a página pode vir da memória com os botões ainda desativados, então eles são reativados
 window.addEventListener('pageshow', function () {
     document.querySelectorAll('[type="submit"]').forEach(function (botao) {
         botao.disabled = false;

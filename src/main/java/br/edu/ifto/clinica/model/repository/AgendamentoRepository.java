@@ -9,6 +9,12 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+/**
+ * Interface de repositório responsável pelas operações de acesso aos dados da entidade Agendamento.
+ * Ao estender JpaRepository, o Spring Data JPA cria automaticamente a implementação concreta
+ * desta interface em tempo de execução, disponibilizando métodos prontos para operações CRUD.
+ * Os parâmetros genéricos <Agendamento, Long> indicam a entidade gerenciada e o tipo da sua chave primária
+ */
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
 
     /**
@@ -30,24 +36,24 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     List<Agendamento> findDoMedico(@Param("idMedico") Long idMedico);
 
     /**
-     * Busca pelo nome do método: "AgendaData" e "AgendaHorario" navegam até a data e o horário da agenda.
+     * Busca pelo nome do método. "AgendaData" e "AgendaHorario" navegam até a data e o horário da agenda.
      * Serve para impedir que um paciente tenha dois agendamentos na mesma data e hora (com médicos diferentes)
      */
     List<Agendamento> findByPacienteIdAndSituacaoAndAgendaDataAndAgendaHorario(Long idPaciente, Agendamento.Situacao situacao, LocalDate data, LocalTime horario);
 
     /**
-     * Página inicial do secretário e do administrador: agendamentos do dia, menos os cancelados.
+     * Página inicial do secretário e do administrador. Traz os agendamentos do dia, menos os cancelados.
      * "SituacaoNot" quer dizer "situação diferente de"
      */
     List<Agendamento> findByAgendaDataAndSituacaoNotOrderByAgendaHorario(LocalDate data, Agendamento.Situacao situacao);
 
     /**
-     * Página inicial do médico: os agendamentos do dia nos seus horários, menos os cancelados
+     * Página inicial do médico. Traz os agendamentos do dia nos seus horários, menos os cancelados
      */
     List<Agendamento> findByAgendaMedicoIdAndAgendaDataAndSituacaoNotOrderByAgendaHorario(Long idMedico, LocalDate data, Agendamento.Situacao situacao);
 
     /**
-     * Página inicial do paciente: os seus próximos agendamentos (de hoje em diante) com a situação informada.
+     * Página inicial do paciente. Traz os seus próximos agendamentos (de hoje em diante) com a situação informada.
      * "GreaterThanEqual" quer dizer "maior ou igual a"
      */
     List<Agendamento> findByPacienteIdAndSituacaoAndAgendaDataGreaterThanEqualOrderByAgendaDataAscAgendaHorarioAsc(Long idPaciente, Agendamento.Situacao situacao, LocalDate data);

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Layout comum a todas as páginas. Cada página informa o seu head e o seu main */-->
 <html lang="pt-BR"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
@@ -6,15 +7,15 @@
 
     <head th:replace="${head}"></head>
 
-    <!--/* Tudo que for fixo fica no layout, como header e footer. head e main não são fixos, por isso são passados como parÂmetro */-->
+    <!--/* Tudo o que é fixo, como header e footer, fica no layout. O head e o main mudam em cada página, por isso são passados como parâmetro */-->
     <body class="d-flex flex-column min-vh-100">
-        <!--/* Adiciona o fragmento header (navbar) diretamente do arquivo de fragmento nomeado como header */-->
+        <!--/* Insere o fragmento header (navbar) do arquivo fragments/header.html */-->
         <header th:replace="~{fragments/header :: header}"></header>
 
-        <!--/* Carrega o conteúdo do parâmetro "main" */-->
+        <!--/* Insere o conteúdo do parâmetro "main", que é diferente em cada página */-->
         <main th:replace="${main}"></main>
 
-        <!--/* Adiciona o fragmento footer diretamente do arquivo de fragmento nomeado como footer */-->
+        <!--/* Insere o fragmento footer do arquivo fragments/footer.html */-->
         <footer th:replace="~{fragments/footer :: footer}"></footer>
     </body>
 </html>

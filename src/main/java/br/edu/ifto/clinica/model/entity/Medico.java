@@ -13,7 +13,6 @@ import java.util.List;
  * Entidade que representa o médico, conforme o diagrama de classes da atividade
  *
  * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
- * @Table define o nome da tabela correspondente
  */
 @Entity
 public class Medico extends PessoaFisica implements Serializable {
@@ -23,8 +22,8 @@ public class Medico extends PessoaFisica implements Serializable {
 
     /**
      * Valor padrão da consulta deste médico.
-     * Ao cadastrar um horário na agenda (commit 2), o valor é copiado para o horário:
-     * assim, mudar o valor do médico não altera os horários já cadastrados.
+     * Ao cadastrar um horário na agenda, o valor é copiado para o horário. Assim,
+     * mudar o valor do médico não altera os horários já cadastrados.
      * Com o tipo Double, o campo vazio é convertido para nulo e a mensagem de @NotNull é exibida
      */
     @NotNull(message = "O valor da consulta é obrigatório")
@@ -39,7 +38,7 @@ public class Medico extends PessoaFisica implements Serializable {
     private Integer duracaoConsulta;
 
     /**
-     * Horários da agenda deste médico
+     * Horários da agenda deste médico.
      * A chave estrangeira fica na tabela agenda
      */
     @OneToMany(mappedBy = "medico")
@@ -48,8 +47,8 @@ public class Medico extends PessoaFisica implements Serializable {
     public Medico() {}
 
     /**
-     * @return descrição textual do médico, reunindo nome e CRM
-     * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
+     * @return descrição textual do médico, reunindo nome e CRM.
+     * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      */
     public String dados(){
         return getNome() + " - CRM: " + crm;
@@ -57,8 +56,8 @@ public class Medico extends PessoaFisica implements Serializable {
 
     /**
      * @return descrição textual de todas as consultas realizadas pelo médico.
-     * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
-     * getConsultas() nunca devolve null: sem consultas, devolve uma lista vazia
+     * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
+     * getConsultas() nunca devolve null. Quando não há consultas, devolve uma lista vazia
      */
     public String consultas(){
         List<Consulta> consultas = getConsultas();
@@ -97,8 +96,8 @@ public class Medico extends PessoaFisica implements Serializable {
     }
 
     /**
-     * A consulta não guarda mais o médico: ela é ligada ao agendamento, que é ligado ao horário do médico (Atividade 9).
-     * Por isso a lista é montada percorrendo os horários e os agendamentos que já viraram consulta
+     * Desde a Atividade 9, a consulta não guarda mais o médico. Ela é ligada ao agendamento, que é ligado
+     * ao horário do médico. Por isso, a lista é montada percorrendo os horários e os agendamentos que já viraram consulta
      * @return consultas do médico (lista vazia se não houver)
      */
     public List<Consulta> getConsultas() {

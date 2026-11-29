@@ -5,16 +5,17 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
- * @ControllerAdvice faz esta classe ser aplicada a TODOS os controllers da aplicação, sem precisar
- * repetir código em cada um deles
- * @ModelAttribute("paginaAtual") faz o valor retornado por este método ser adicionado automaticamente
- * ao modelo de toda requisição, antes da view ser renderizada - com o nome "paginaAtual". Como o
- * Thymeleaf compartilha o mesmo contexto entre a página principal e todos os fragmentos que ela usa,
- * esse valor fica visível dentro do header.html mesmo ele estando em outro arquivo
+ * Informa ao menu (header.html) qual item deve aparecer destacado.
+ * A anotação @ControllerAdvice aplica esta classe a todos os controllers, sem repetir código em cada um
  */
 @ControllerAdvice
 public class NavegacaoControllerAdvice {
 
+    /**
+     * O valor retornado é adicionado ao modelo de toda requisição com o nome "paginaAtual".
+     * Como os fragmentos compartilham o modelo da página, o header.html também tem acesso a ele.
+     * Os caminhos mais específicos são testados primeiro: "/agendamentos" também começa com "/agenda"
+     */
     @ModelAttribute("paginaAtual")
     public String paginaAtual(HttpServletRequest request) {
         String caminho = request.getRequestURI();

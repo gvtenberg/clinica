@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Lista dos agendamentos, com Confirmar presença, Cancelar e Registrar chegada (AgendamentoController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head :: head('Agendamentos')}"></head>
@@ -25,7 +26,7 @@
                     <th>Ações</th>
                 </tr>
                 </thead>
-                <!--/* aberto: agendamento ainda AGENDADO, o único que pode ser confirmado, cancelado ou ter a chegada registrada */-->
+                <!--/* A variável aberto indica um agendamento ainda AGENDADO, o único que pode ser confirmado, cancelado ou ter a chegada registrada */-->
                 <tr th:each="ag : ${agendamentos}" th:with="aberto=${ag.situacao.name() == 'AGENDADO'}"
                     th:classappend="${aberto and !ag.confirmado} ? 'table-warning'">
                     <td th:text="${ag.agenda.dataFormatada}"></td>
@@ -39,12 +40,12 @@
                     <td th:text="${ag.confirmado} ? 'Sim' : 'Não'"></td>
                     <td>
                         <div class="d-flex align-items-start gap-2" th:if="${aberto}">
-                            <!--/* Registrar chegada: só no dia; o médico só vê os seus agendamentos, e o servidor confere de novo */-->
+                            <!--/* Registrar chegada aparece só no dia. O médico só vê os seus agendamentos, e o servidor confere de novo */-->
                             <form th:action="@{/consultas/chegada/{id}(id=${ag.id})}" method="post"
                                   th:if="${ag.hoje}" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
                                 <button type="submit" class="btn btn-sm btn-outline-editar">Registrar chegada</button>
                             </form>
-                            <!--/* Confirmar e cancelar: o paciente só vê os botões até 24h antes; o médico não vê */-->
+                            <!--/* O paciente só vê Confirmar e Cancelar até 24 horas antes, e o médico não vê esses botões */-->
                             <th:block sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')"
                                       th:if="${#authorization.expression('hasAnyRole(''SECRETARIO'', ''ADMIN'')') or ag.faltamMaisDe24h()}">
                                 <form th:action="@{/agendamentos/confirmar/{id}(id=${ag.id})}" method="post" th:unless="${ag.confirmado}">

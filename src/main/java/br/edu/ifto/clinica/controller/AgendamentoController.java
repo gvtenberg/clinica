@@ -21,12 +21,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDateTime;
 
 /**
- * Controller dos agendamentos.
- * O paciente agenda para si; o secretário e o administrador escolhem o paciente.
- * Confirmar e cancelar: o paciente só os seus e até 24h antes; o secretário e o administrador sempre.
- * O médico só vê os agendamentos nos seus horários.
- * @Transactional: o agendamento e a mudança de situação do horário são gravados juntos;
- * se algo falhar, nenhum dos dois é gravado
+ * Agendamento, confirmação de presença e cancelamento.
+ * O paciente agenda para si mesmo, e o secretário e o administrador escolhem o paciente.
+ * O paciente só confirma ou cancela os seus agendamentos, com pelo menos 24 horas de antecedência.
+ * O secretário e o administrador podem fazer isso a qualquer momento.
+ * Com @Transactional, o agendamento e a mudança de situação do horário são gravados juntos.
+ * Se algo falhar, nenhuma das duas alterações é gravada
  */
 @Transactional
 @Controller
@@ -47,9 +47,8 @@ public class AgendamentoController {
     }
 
     /**
-     * @param idAgenda horário escolhido na lista de horários livres
-     * @return tela de agendamento. O paciente logado já vem preenchido; o secretário e o administrador
-     * recebem a lista de pacientes
+     * Abre a tela de agendamento do horário escolhido na lista de horários livres.
+     * Para o paciente, a tela já vem com o seu nome. Para o secretário e o administrador, vem a lista de pacientes
      */
     @GetMapping("/form/{idAgenda}")
     public ModelAndView form(@PathVariable("idAgenda") Long idAgenda, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
@@ -75,13 +74,14 @@ public class AgendamentoController {
     }
 
     /**
-     * Salva o agendamento e muda o horário para AGENDADO.
-     * O paciente logado é sempre o dono do agendamento, mesmo que outro paciente seja enviado pelo formulário
+     * Salva o agendamento e muda a situação do horário para AGENDADO.
+     * Quando o usuário logado é paciente, o agendamento é sempre dele, mesmo que outro paciente
+     * seja enviado no formulário
      */
     @PostMapping("/save")
     public ModelAndView save(Agendamento agendamento, BindingResult result, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Agenda agenda = null;
-        if(agendamento.getAgenda() != null && agendamento.getAgenda().getId() != null) // O formulário envia só o id do horário: busca o horário completo no banco
+        if(agendamento.getAgenda() != null && agendamento.getAgenda().getId() != null) // O formulário envia só o id do horário, então o horário completo é buscado no banco
             agenda = agendaRepository.findById(agendamento.getAgenda().getId()).orElse(null);
 
         if(agenda == null){
@@ -96,7 +96,7 @@ public class AgendamentoController {
         if(pacienteLogado != null) {
             paciente = pacienteLogado; // O servidor ignora o paciente enviado pelo formulário e usa o paciente logado
         } else if(agendamento.getPaciente() == null || agendamento.getPaciente().getId() == null) {
-            paciente = null; // O secretário ou o admin não escolheu o paciente no formulário
+            paciente = null; // O secretário ou o administrador não escolheu o paciente no formulário
         } else {
             paciente = pacienteRepository.findById(agendamento.getPaciente().getId()).orElse(null);
         }
@@ -121,8 +121,8 @@ public class AgendamentoController {
     }
 
     /**
-     * @return agendamentos: o paciente vê os seus, o médico vê os dos seus horários e
-     * o secretário e o administrador veem todos
+     * Lista os agendamentos. O paciente vê os seus, o médico vê os dos seus horários,
+     * e o secretário e o administrador veem todos
      */
     @GetMapping("/list")
     public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
@@ -141,7 +141,7 @@ public class AgendamentoController {
     }
 
     /**
-     * Confirma a presença ("eu vou"). Por POST, como o cancelamento
+     * Registra que o paciente confirmou que irá à consulta ("eu vou"). Usa POST, como o cancelamento
      */
     @PostMapping("/confirmar/{id}")
     public ModelAndView confirmar(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
@@ -160,7 +160,7 @@ public class AgendamentoController {
     }
 
     /**
-     * @return tela para informar o motivo do cancelamento
+     * Abre a tela em que se informa o motivo do cancelamento
      */
     @GetMapping("/cancelar/{id}")
     public ModelAndView cancelarForm(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
@@ -177,8 +177,8 @@ public class AgendamentoController {
     }
 
     /**
-     * Cancela o agendamento e devolve o horário para a lista de livres.
-     * O formulário envia só o id e o motivo; o agendamento completo é buscado no banco
+     * Cancela o agendamento e devolve o horário para a lista de horários livres.
+     * O formulário envia apenas o id e o motivo, e o agendamento completo é buscado no banco
      */
     @PostMapping("/cancelar")
     public ModelAndView cancelar(Agendamento dados, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
@@ -228,8 +228,8 @@ public class AgendamentoController {
     }
 
     /**
-     * Regras comuns a confirmar e cancelar
-     * @return mensagem de erro, ou null quando a ação é permitida
+     * Regras comuns à confirmação e ao cancelamento.
+     * Retorna a mensagem de erro, ou null quando a ação é permitida
      */
     private String verificaPermissao(Agendamento agendamento, UserDetails usuarioLogado) {
         if(agendamento == null)
@@ -248,6 +248,6 @@ public class AgendamentoController {
                 return "Falta menos de 24 horas para a consulta: entre em contato com a secretaria";
         }
 
-        return null; // Secretário e administrador: sempre permitido
+        return null; // O secretário e o administrador sempre podem confirmar e cancelar
     }
 }

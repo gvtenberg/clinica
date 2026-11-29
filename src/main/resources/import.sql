@@ -1,9 +1,10 @@
--- data.sql é lido pelo Spring. Para rodar depois do Hibernate: spring.sql.init.mode=always e spring.jpa.defer-datasource-initialization=true
--- import.sql é lido pelo Hibernate. Como os imports são multilinha, é necessário usar spring.jpa.properties.hibernate.hbm2ddl.import_files_sql_extractor=multi-line
+-- O data.sql é lido pelo Spring. Para que ele rode depois do Hibernate, são usados spring.sql.init.mode=always e spring.jpa.defer-datasource-initialization=true
+-- O import.sql, usado neste projeto, é lido pelo Hibernate. Como os comandos ocupam várias linhas, é necessário usar spring.jpa.properties.hibernate.hbm2ddl.import_files_sql_extractor=multi-line
 
+-- Perfis de acesso: id, nome
 INSERT INTO perfil (id, nome) VALUES (1,'ADMIN'),(2,'SECRETARIO'),(3,'MEDICO'),(4,'PACIENTE');
 
--- id do usuário, nome de usuario, hash da senha, ativo
+-- id do usuário, nome de usuário, hash BCrypt da senha, ativo
 INSERT INTO usuario (id, usuario, senha, ativo) VALUES
     (1, 'admin', '$2a$10$GZYZJQo4vZnSx.jBCmbjgubogV4upVP5mEMpHUa2POHig/voCBj76', true),
     (2, 'secretario', '$2a$10$tcOsRRGfdTbnuWhhF8oCsOItNazQ60k5zvurMPXaxZnPvzpW3IHTS', true),
@@ -18,7 +19,7 @@ INSERT INTO usuario (id, usuario, senha, ativo) VALUES
     (11, 'marcos', '$2a$10$tcOsRRGfdTbnuWhhF8oCsOItNazQ60k5zvurMPXaxZnPvzpW3IHTS', true),
     (12, 'patricia', '$2a$10$tcOsRRGfdTbnuWhhF8oCsOItNazQ60k5zvurMPXaxZnPvzpW3IHTS', true);
 
--- id do usuário, id do perfil
+-- Perfis de cada usuário: id do usuário, id do perfil
 INSERT INTO usuario_perfil (usuario_id, perfil_id) VALUES
     (1,1),
     (2,2),
@@ -33,7 +34,7 @@ INSERT INTO usuario_perfil (usuario_id, perfil_id) VALUES
     (11,3),
     (12,3);
 
--- id, nome, cpf, email, telefone, data de nascimento
+-- Pacientes: id, nome, cpf, email, telefone, data de nascimento, usuário
 INSERT INTO paciente (id, nome, cpf, email, telefone, data_nascimento, id_usuario) VALUES
     (1, 'Ana Beatriz Souza', '111.222.333-96', 'ana.beatriz@email.com', '(63) 99912-3456', '1990-03-15', 3),
     (2, 'Carlos Henrique Lima', '222.333.444-05', 'carlos.lima@email.com', '(63) 99876-5432', '1985-07-22', 4),
@@ -42,20 +43,20 @@ INSERT INTO paciente (id, nome, cpf, email, telefone, data_nascimento, id_usuari
     (5, 'Fernanda Alves Rocha', '555.666.777-20', 'fernanda.rocha@email.com', '(63) 99345-6789', '2001-09-12', 7),
     (6, 'Lucas Gabriel Santos', '666.777.888-30', 'lucas.santos@email.com', '(63) 99456-7890', '1993-05-27', 8);
 
--- id, nome, cpf, crm, email, telefone, data de nascimento, usuário, valor da consulta, duração em minutos
+-- Médicos: id, nome, cpf, crm, email, telefone, data de nascimento, usuário, valor da consulta, duração em minutos
 INSERT INTO medico (id, nome, cpf, crm, email, telefone, data_nascimento, id_usuario, valor_consulta, duracao_consulta) VALUES
     (7, 'Roberto Almeida', '777.888.999-41', 'CRM-TO 12345', 'roberto.almeida@clinica.com', '(63) 98888-1111', '1975-04-10', 9, 250.00, 30),
     (8, 'Juliana Mendes', '888.999.000-78', 'CRM-TO 23456', 'juliana.mendes@clinica.com', '(63) 98888-2222', '1982-08-19', 10, 300.00, 40),
     (9, 'Marcos Vinicius Ferreira', '999.000.111-12', 'CRM-TO 34567', 'marcos.ferreira@clinica.com', '(63) 98888-3333', '1970-12-03', 11, 280.00, 30),
     (10, 'Patrícia Ribeiro', '000.111.222-85', 'CRM-TO 45678', 'patricia.ribeiro@clinica.com', '(63) 98888-4444', '1988-06-25', 12, 220.00, 20);
 
--- id, nome, cpf, email, telefone, data de nascimento
+-- Secretários: id, nome, cpf, email, telefone, data de nascimento, usuário
 INSERT INTO secretario (id, nome, cpf, email, telefone, data_nascimento, id_usuario) VALUES
     (11, 'Alex Nogueira', '529.982.247-25', 'alex.nogueira@clinica.com', '(63) 98888-5555', '1995-02-14', 2);
 
--- id, médico, data (relativa a hoje, ou fixa nas consultas antigas), horário, valor, duração em minutos, situação
--- O horário 5 é de ontem: serve para conferir que horários passados não aparecem na lista
--- Os horários 8 a 17 são das 10 consultas antigas; o 18 e o 19 são de hoje, para testar Registrar chegada
+-- Horários da agenda: id, médico, data (relativa a hoje, ou fixa nas consultas antigas), horário, valor, duração em minutos, situação
+-- O horário 5 é de ontem e serve para conferir que horários passados não aparecem na lista
+-- Os horários 8 a 17 são das 10 consultas antigas. O 18 e o 19 são de hoje, para testar o Registrar chegada
 INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALUES
     (1, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:00:00', 250.00, 30, 'DISPONIVEL'),
     (2, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:30:00', 250.00, 30, 'DISPONIVEL'),
@@ -77,8 +78,8 @@ INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALU
     (18, 7, CURRENT_DATE, '23:00:00', 250.00, 30, 'AGENDADO'),
     (19, 8, CURRENT_DATE, '23:00:00', 300.00, 40, 'AGENDADO');
 
--- id, horário, paciente, situação, confirmado, motivo do cancelamento
--- O 3 foi cancelado no horário 3, que voltou a ficar livre: o horário 3 não pode ser excluído (tem histórico)
+-- Agendamentos: id, horário, paciente, situação, confirmado, motivo do cancelamento
+-- O agendamento 3 foi cancelado e o horário 3 voltou a ficar livre, mas esse horário não pode ser excluído porque tem histórico
 INSERT INTO agendamento (id, id_agenda, id_paciente, situacao, confirmado, motivo_cancelamento) VALUES
     (1, 6, 1, 'AGENDADO', false, NULL),
     (2, 7, 2, 'AGENDADO', true, NULL),
@@ -96,7 +97,7 @@ INSERT INTO agendamento (id, id_agenda, id_paciente, situacao, confirmado, motiv
     (14, 18, 3, 'AGENDADO', true, NULL),
     (15, 19, 4, 'AGENDADO', false, NULL);
 
--- id, agendamento, valor (copiado do horário), observação
+-- Consultas: id, agendamento, valor (copiado do horário), observação
 -- As 10 consultas antigas, agora ligadas aos agendamentos 4 a 13 (paciente, médico e data vêm do agendamento)
 INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
     (1, 4, 250.00, 'Consulta de rotina'),

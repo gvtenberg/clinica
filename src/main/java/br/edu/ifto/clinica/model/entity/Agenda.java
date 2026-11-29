@@ -16,8 +16,10 @@ import java.util.Locale;
  * Entidade que representa um horário da agenda de um médico.
  *
  * @UniqueConstraint impede, no próprio banco, dois horários iguais (mesmo médico, data e horário).
- * O controller também verifica antes de salvar, para mostrar uma mensagem amigável;
- * a restrição do banco é a última barreira, caso duas pessoas cadastrem ao mesmo tempo
+ * O controller também faz essa verificação antes de salvar, para mostrar uma mensagem amigável.
+ * A restrição do banco é a última barreira, caso duas pessoas cadastrem o mesmo horário ao mesmo tempo
+ *
+ * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
  */
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"id_medico", "data", "horario"}))
@@ -25,9 +27,9 @@ public class Agenda implements Serializable {
 
     /**
      * Situações possíveis de um horário.
-     * Um enum é uma lista fixa de valores: o compilador só aceita os valores escritos aqui,
-     * o que evita erros de digitação, como aconteceria com um campo de texto.
-     * Fica dentro da Agenda porque só faz sentido para o horário; em outras classes, usa-se Agenda.Situacao
+     * Um enum é uma lista fixa de valores. O compilador só aceita os valores escritos aqui,
+     * o que evita os erros de digitação que poderiam ocorrer em um campo de texto.
+     * Fica dentro da Agenda porque só faz sentido para o horário. Nas outras classes, usa-se Agenda.Situacao
      */
     public enum Situacao{
         DISPONIVEL,
@@ -40,6 +42,11 @@ public class Agenda implements Serializable {
     @OneToMany(mappedBy = "agenda")
     private List<Agendamento> agendamentos;
 
+    /**
+     * @Id define o atributo como chave primária da entidade.
+     * @GeneratedValue com estratégia IDENTITY delega ao banco de dados a geração do valor,
+     * por meio de coluna autoincremento
+     */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -47,14 +54,14 @@ public class Agenda implements Serializable {
     /**
      * @ManyToOne: um médico possui vários horários, e cada horário pertence a um médico.
      * O médico é definido no controller (o médico logado ou o escolhido pelo secretário),
-     * por isso não há @NotNull aqui: a verificação fica no controller
+     * por isso não há @NotNull aqui. A verificação é feita no controller
      */
     @ManyToOne
     @JoinColumn(name = "id_medico", nullable = false)
     private Medico medico;
 
     /**
-     * @DateTimeFormat informa ao Spring o formato enviado pelo campo date do formulário
+     * @DateTimeFormat informa ao Spring o formato enviado pelo campo date do formulário.
      * O atributo nullable definido como false torna a coluna obrigatória no banco (NOT NULL)
      */
     @NotNull(message = "A data é obrigatória")
@@ -72,7 +79,7 @@ public class Agenda implements Serializable {
 
      /**
      * Cópia do valor padrão do médico, que pode ser alterada só neste horário.
-     * Sem @NotNull porque se o campo ficar vazio o controller usa o valor padrão do médico.
+     * Não tem @NotNull porque, se o campo ficar vazio, o controller usa o valor padrão do médico.
      * @Positive só é verificado quando há valor (nulo é aceito)
      */
      @Positive(message = "O valor da consulta deve ser maior que zero")
@@ -97,13 +104,13 @@ public class Agenda implements Serializable {
      public Agenda() {}
 
     /**
-     * Formato das datas nas telas: 25/ago/2026. O Locale pt-BR escreve o mês em português
+     * Formato das datas nas telas (25/ago/2026). O Locale pt-BR escreve o mês em português
      */
     private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MMM/yyyy", new Locale("pt", "BR"));
 
     /**
-     * @return a data no formato 25/ago/2026. O Java escreve "ago." com ponto; o replace tira o ponto.
-     * Fica num lugar só: todas as telas que mostram data usam este método
+     * @return a data no formato 25/ago/2026. O Java escreve "ago." com ponto, e o replace retira o ponto.
+     * Todas as telas que mostram data usam este método, então o formato é definido em um só lugar
      */
     public String getDataFormatada() {
         return FORMATO_DATA.format(data).replace(".", "");

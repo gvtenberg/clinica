@@ -28,7 +28,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.util.Optional;
 
-// Versão adaptada de médico
+/**
+ * Cadastro, listagem, edição e exclusão de secretários. É uma versão adaptada do MedicoController
+ */
 @Transactional
 @Controller
 @RequestMapping("secretarios")
@@ -50,17 +52,26 @@ public class SecretarioController {
         this.pessoaFisicaRepository = pessoaFisicaRepository;
     }
 
+    /**
+     * Abre o formulário de cadastro
+     */
     @GetMapping("/form")
     public ModelAndView form(Secretario secretario, ModelMap model) {
         return new ModelAndView("secretarios/form", model);
     }
 
+    /**
+     * Lista todos os secretários
+     */
     @GetMapping("/list")
     public ModelAndView listar(ModelMap model) {
         model.addAttribute("secretarios", secretarioRepository.findAll());
         return new ModelAndView("secretarios/list", model);
     }
 
+    /**
+     * Salva um novo cadastro. Em caso de erro, o formulário é exibido novamente com os dados digitados
+     */
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Secretario secretario, BindingResult result, ModelMap model, RedirectAttributes attributes) {
         validaCpf(secretario, result);
@@ -76,6 +87,9 @@ public class SecretarioController {
         return new ModelAndView("redirect:/secretarios/list");
     }
 
+    /**
+     * Grava as alterações de um cadastro existente
+     */
     @PostMapping("/update")
     public ModelAndView update(@Validated({Default.class, Edicao.class}) Secretario secretario, BindingResult result, ModelMap model, RedirectAttributes attributes) {
         validaCpf(secretario, result);
@@ -90,7 +104,10 @@ public class SecretarioController {
         return new ModelAndView("redirect:/secretarios/list");
     }
 
-    @PostMapping("/remove/{id}") // POST: traz mais segurança
+    /**
+     * Exclui o secretário
+     */
+    @PostMapping("/remove/{id}") // POST é mais seguro que GET para alterar dados
     public ModelAndView remove(@PathVariable("id") Long id, RedirectAttributes attributes) {
         Optional<Secretario> secretarioOptional = secretarioRepository.findById(id);
 
@@ -104,12 +121,19 @@ public class SecretarioController {
         return new ModelAndView("redirect:/secretarios/list");
     }
 
+    /**
+     * Abre o formulário preenchido com os dados do secretário
+     */
     @GetMapping("/edit/{id}")
     public ModelAndView edit(@PathVariable("id") Long id, ModelMap model) {
         model.addAttribute("secretario", secretarioRepository.findById(id).orElseThrow());
         return new ModelAndView("secretarios/form", model);
     }
 
+    /**
+     * Cria a conta de acesso com o perfil inicial e a senha codificada.
+     * Do formulário, aproveita apenas o usuário e a senha
+     */
     private void criarConta(Secretario secretario) {
         Perfil perfil = perfilRepository.findByNome("SECRETARIO");
         if (perfil == null) {
@@ -119,12 +143,12 @@ public class SecretarioController {
         Usuario digitado = secretario.getUsuario();
         Usuario conta = new Usuario(digitado.getUsuario(), passwordEncoder.encode(digitado.getSenha()));
         conta.adicionarPerfil(perfil);
-        secretario.setId(null); // cadastro não sobrescreve uma pessoa existente
+        secretario.setId(null); // Assim o cadastro não sobrescreve uma pessoa existente
         secretario.setUsuario(conta);
     }
 
     /**
-     * Na edição, mantém a conta que está no banco e troca a senha somente se ela foi preenchida
+     * Na edição, mantém a conta que está no banco e troca a senha somente se uma nova foi digitada
      */
     private void atualizarConta(Secretario secretario) {
         Usuario conta = secretarioRepository.findById(secretario.getId()).orElseThrow().getUsuario();
@@ -138,7 +162,8 @@ public class SecretarioController {
     }
 
     /**
-     * Registra erro se o CPF pertence a outro paciente, médico ou secretário. Na edição, o próprio registro não conta como repetido
+     * Registra erro se o CPF pertence a outro paciente, médico ou secretário.
+     * Na edição, o próprio registro não é considerado repetido
      */
     private void validaCpf(Secretario secretario, BindingResult result) {
         PessoaFisica existente = pessoaFisicaRepository.findByCpf(secretario.getCpf());

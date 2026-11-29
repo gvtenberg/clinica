@@ -8,9 +8,9 @@ import java.time.LocalDateTime;
 /**
  * Entidade que representa a consulta médica, conforme o diagrama de classes da atividade.
  * A partir da Atividade 9, a consulta nasce de um agendamento, quando a chegada do paciente é registrada.
- * Paciente, médico e data não ficam mais gravados aqui: são buscados pelo agendamento
+ * Paciente, médico e data não ficam mais gravados aqui, pois são buscados pelo agendamento
  * (agendamento -> paciente; agendamento -> horário da agenda -> médico, data e horário).
- * Assim, esses dados ficam num lugar só e nunca ficam diferentes do que foi agendado
+ * Assim, esses dados ficam em um só lugar e nunca ficam diferentes do que foi agendado.
  *
  * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
  */
@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 public class Consulta implements Serializable {
 
     /**
-     * @Id define o atributo como chave primária da entidade
+     * @Id define o atributo como chave primária da entidade.
      * @GeneratedValue com estratégia IDENTITY delega ao banco de dados a geração do valor,
      * por meio de coluna autoincremento
      */
@@ -28,7 +28,7 @@ public class Consulta implements Serializable {
 
     /**
      * @OneToOne: cada agendamento gera no máximo uma consulta, e cada consulta vem de um agendamento.
-     * A consulta é o lado dono: a chave estrangeira id_agendamento fica na tabela consulta.
+     * A consulta é o lado dono da relação, pois a chave estrangeira id_agendamento fica na tabela consulta
      * unique = true impede, no banco, duas consultas para o mesmo agendamento
      */
     @OneToOne(optional = false)
@@ -36,7 +36,7 @@ public class Consulta implements Serializable {
     private Agendamento agendamento;
 
     /**
-     * Copiado do horário da agenda ao registrar a chegada. Não é editável:
+     * Copiado do horário da agenda ao registrar a chegada. Não é editável, então,
      * se o médico mudar o valor padrão depois, a consulta continua com o valor combinado
      */
     @Column(nullable = false)
@@ -47,8 +47,8 @@ public class Consulta implements Serializable {
     public Consulta() {}
 
     /**
-     * @return descrição textual da consulta, reunindo paciente, data, médico, valor e observação
-     * Método previsto no diagrama de classes da atividade, mas sem uso nesta versão
+     * @return descrição textual da consulta, reunindo paciente, data, médico, valor e observação.
+     * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      */
     public String dados(){
         return getPaciente().getNome() + " | " + getData().toString() + " | Dr(a) " + getMedico().getNome() + " | R$ " +  valor + " | Obs.: " + observacao;

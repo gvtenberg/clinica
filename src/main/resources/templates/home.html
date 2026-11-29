@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Página inicial, com atalhos e agendamentos de acordo com o perfil (HomeController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head :: head('Clínica')}"></head>
@@ -9,7 +10,7 @@
 
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
-    <!--/* Atalhos conforme o perfil. Só chega aqui quem já fez login */-->
+    <!--/* Atalhos de acordo com o perfil. Só chega aqui quem já fez login */-->
     <div class="d-flex flex-wrap gap-3 mb-4">
         <a class="btn btn-primary" th:href="@{/agenda/list}">Horários</a>
         <a class="btn btn-primary" th:href="@{/agendamentos/list}">Agendamentos</a>
@@ -21,7 +22,7 @@
         <a sec:authorize="hasRole('ADMIN')" class="btn btn-primary" th:href="@{/secretarios/list}">Secretários</a>
     </div>
 
-    <!--/* Paciente: os seus próximos agendamentos (o HomeController já busca só os dele) */-->
+    <!--/* Próximos agendamentos do paciente (o HomeController já busca só os dele) */-->
     <section sec:authorize="hasRole('PACIENTE')">
         <h2 class="h4">Seus próximos agendamentos</h2>
 
@@ -49,7 +50,7 @@
         </p>
     </section>
 
-    <!--/* Médico (os seus), secretário e administrador (todos): agendamentos de hoje, com o Registrar chegada */-->
+    <!--/* Agendamentos de hoje, com o botão Registrar chegada. O médico vê os seus, e o secretário e o administrador veem todos */-->
     <section sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
         <h2 class="h4">Agendamentos de hoje</h2>
 

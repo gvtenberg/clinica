@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Confirmação do agendamento de um horário livre (AgendamentoController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head('Agendar consulta')}"></head>
@@ -10,7 +11,7 @@
     <form th:action="@{/agendamentos/save}" th:object="${agendamento}" method="post">
         <div th:replace="~{fragments/campos :: erros}"></div>
 
-        <!--/* O horário escolhido na lista vai escondido para o formulário, com dados somente leitura */-->
+        <!--/* O id do horário escolhido vai em um campo escondido, e os dados do horário aparecem só para leitura */-->
         <input type="hidden" th:field="*{agenda.id}">
 
         <div class="row">
@@ -37,11 +38,11 @@
                     <option value="" hidden>Selecione um paciente...</option>
                     <option th:each="p : ${pacientes}" th:value="${p.id}" th:text="|${p.nome} (CPF ${p.cpf})|"></option>
                 </select>
-                <!--/* Paciente sem cadastro: abre o cadastro em outra aba e depois recarrega esta tela */-->
+                <!--/* Se o paciente não tem cadastro, o link abre o cadastro em outra aba. Depois, basta recarregar esta tela */-->
                 <a class="small" th:href="@{/pacientes/form}" target="_blank">Paciente sem cadastro? Cadastrar novo paciente</a>
             </div>
 
-            <!--/* O paciente logado só vê o próprio nome. O servidor ignora outro paciente enviado */-->
+            <!--/* O paciente logado só vê o próprio nome, e o servidor ignora outro paciente enviado */-->
             <div class="col-md-6 mb-3" th:if="${pacientes == null}">
                 <label class="form-label" for="nome-paciente">Paciente:</label>
                 <input class="form-control" id="nome-paciente" type="text" th:value="*{paciente.nome}" disabled>

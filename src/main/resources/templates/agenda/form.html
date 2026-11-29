@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--/* Cadastro de um horário na agenda (AgendaController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head('Cadastrar horário')}"></head>
@@ -21,7 +22,7 @@
                 </select>
             </div>
 
-            <!--/* O médico logado só vê o próprio nome: o servidor ignora outro médico enviado */-->
+            <!--/* O médico logado só vê o próprio nome, e o servidor ignora outro médico enviado */-->
             <div class="col-md-6 mb-3" th:if="${medicos == null}">
                 <label class="form-label" for="nome-medico">Médico:</label>
                 <input class="form-control" id="nome-medico" type="text" th:value="*{medico.nome}" disabled>

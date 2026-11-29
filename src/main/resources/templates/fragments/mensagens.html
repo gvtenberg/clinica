@@ -1,6 +1,6 @@
 <!--/* Mensagens de erro ou de sucesso enviadas pelo controller (flash attributes).
-       Uso: <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
-       As de sucesso somem sozinhas depois de alguns segundos (interface.js) */-->
+       Para usar na página: <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
+       As de sucesso somem sozinhas depois de 5 segundos (interface.js) */-->
 <th:block th:fragment="mensagens">
     <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
         <th:block th:text="${erro}"></th:block>

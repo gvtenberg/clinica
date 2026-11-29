@@ -15,6 +15,9 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Busca no banco a conta do usuário durante o login, para o Spring Security
+ */
 @Service
 public class UsuarioDetailsService implements UserDetailsService {
 
@@ -24,6 +27,10 @@ public class UsuarioDetailsService implements UserDetailsService {
         this.repository = repository;
     }
 
+    /**
+     * Busca a conta pelo nome de usuário e converte os perfis em ROLE_ADMIN, ROLE_MEDICO etc.,
+     * que são usados pelo hasRole() da SecurityConfiguration. Uma conta inativa não consegue entrar
+     */
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {

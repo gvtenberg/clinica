@@ -16,11 +16,10 @@ import org.springframework.web.servlet.ModelAndView;
 import java.time.LocalDate;
 
 /**
- * Página inicial. Antes era só uma view (ConfiguracaoSpringMvc); agora mostra os agendamentos
- * que importam para cada perfil:
- * - paciente: os seus próximos agendamentos;
- * - médico: os agendamentos de hoje nos seus horários;
- * - secretário e administrador: todos os agendamentos de hoje
+ * Página inicial. Antes era apenas uma view registrada na ConfiguracaoSpringMvc e agora exibe
+ * os agendamentos de acordo com o perfil do usuário logado.
+ * O paciente vê os seus próximos agendamentos, o médico vê os seus agendamentos do dia,
+ * e o secretário e o administrador veem todos os agendamentos do dia
  */
 @Controller
 public class HomeController {
@@ -35,6 +34,9 @@ public class HomeController {
         this.medicoRepository = medicoRepository;
     }
 
+    /**
+     * Busca os agendamentos da página inicial. Os cancelados não são exibidos
+     */
     @GetMapping("/")
     public ModelAndView home(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
         LocalDate hoje = LocalDate.now();

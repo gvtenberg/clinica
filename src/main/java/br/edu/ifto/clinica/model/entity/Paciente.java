@@ -10,7 +10,6 @@ import java.util.List;
  * Entidade que representa o paciente, conforme o diagrama de classes da atividade
  *
  * @Entity indica ao JPA que a classe deve ser mapeada para uma tabela do banco de dados
- * @Table define o nome da tabela correspondente
  */
 @Entity
 public class Paciente extends PessoaFisica implements Serializable {
@@ -24,8 +23,8 @@ public class Paciente extends PessoaFisica implements Serializable {
     public Paciente() {}
 
     /**
-     * @return descrição textual do paciente, reunindo nome e telefone
-     * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
+     * @return descrição textual do paciente, reunindo nome e telefone.
+     * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      */
     public String dados(){
         return getNome() + " - " + getTelefone();
@@ -33,8 +32,8 @@ public class Paciente extends PessoaFisica implements Serializable {
 
     /**
      * @return descrição textual de todas as consultas do paciente.
-     * Método previsto no diagrama de classes da atividade, mas sem uso nesta primeira versão
-     * getConsultas() nunca devolve null: sem consultas, devolve uma lista vazia
+     * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
+     * getConsultas() nunca devolve null. Quando não há consultas, devolve uma lista vazia
      */
     public String consultas(){
         List<Consulta> consultas = getConsultas();
@@ -49,8 +48,8 @@ public class Paciente extends PessoaFisica implements Serializable {
     }
 
     /**
-     * A consulta não guarda mais o paciente: ela é ligada ao agendamento (Atividade 9).
-     * Por isso a lista é montada a partir dos agendamentos que já viraram consulta
+     * Desde a Atividade 9, a consulta não guarda mais o paciente, pois é ligada ao agendamento.
+     * Por isso, a lista é montada a partir dos agendamentos que já viraram consulta
      * @return consultas do paciente (lista vazia se não houver)
      */
     public List<Consulta> getConsultas() {
