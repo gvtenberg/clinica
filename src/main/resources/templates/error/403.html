@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head('Acesso negado')}"></head>
@@ -6,7 +7,7 @@
     <main class="container-md">
         <h1>Acesso negado</h1>
         <p>Seu perfil não tem permissão para acessar esta página.</p>
-        <a class="btn btn-primary" onclick="history.go(-1);">Voltar</a>
+        <a class="btn btn-primary" th:href="@{/}">Voltar ao início</a>
     </main>
 </body>
 </html>

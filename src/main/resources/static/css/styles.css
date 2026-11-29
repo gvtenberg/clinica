@@ -7,6 +7,11 @@ body {
     background-color: #f7f5f2;
 }
 
+:root {
+    --bs-link-color-rgb: 15, 92, 86;
+    --bs-link-hover-color-rgb: 11, 67, 63;
+}
+
 .container-md {
     max-width: 1140px;
 }
@@ -105,9 +110,25 @@ td a:not(.btn):hover {
     box-shadow: 0 0 0 0.25rem rgba(31, 41, 55, 0.25);
 }
 
+/* Vermelho cheio, para a ação principal de uma tela de exclusão ou cancelamento (mesmo vermelho do Excluir) */
+.btn-excluir {
+    --bs-btn-color: #ffffff;
+    --bs-btn-bg: #c0392b;
+    --bs-btn-border-color: #c0392b;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: #962d22;
+    --bs-btn-hover-border-color: #962d22;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #962d22;
+    --bs-btn-active-border-color: #962d22;
+    --bs-btn-disabled-bg: #c0392b;
+    --bs-btn-disabled-border-color: #c0392b;
+}
+
 /* ===== Tabelas ===== */
 .table {
     --bs-table-hover-bg: rgba(15, 92, 86, 0.14);
+    font-size: 16px; /* As tabelas usam 16px (o resto da página usa 18px) para caberem mais colunas */
 }
 
 .table thead th {
@@ -117,6 +138,10 @@ td a:not(.btn):hover {
 
 td.numero {
     text-align: right;
+}
+
+td .btn {
+    white-space: nowrap;
 }
 
 /* ===== Foco ===== */

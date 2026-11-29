@@ -1,30 +1,20 @@
-<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head :: head('Horários Livres')}"></head>
+<head th:replace="~{fragments/head :: head('Horários livres')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Horários Livres</h1>
+    <h1>Horários livres</h1>
 
     <div class="d-flex flex-wrap mb-3 gap-3" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
-        <a class="btn btn-primary" th:href="@{/agenda/form}">Cadastrar Horário</a>
+        <a class="btn btn-primary" th:href="@{/agenda/form}">Cadastrar horário</a>
     </div>
 
-    <th:block th:if="${erro}">
-        <div class="alert alert-danger alert-dismissible fade show">
-            <th:block th:text="${erro}"></th:block>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    </th:block>
+    <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
-    <th:block th:if="${sucesso}">
-        <div class="alert alert-success alert-dismissible fade show">
-            <th:block th:text="${sucesso}"></th:block>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    </th:block>
-
-    <div class="table-responsive">
+    <!--/* Sem horários, a tabela inteira (com o cabeçalho) fica escondida e só a mensagem aparece */-->
+    <div class="table-responsive" th:unless="${#lists.isEmpty(horarios)}">
         <table class="table table-striped table-hover align-middle">
             <thead>
             <tr>
@@ -36,21 +26,23 @@
             </tr>
             </thead>
             <tr th:each="a : ${horarios}">
-                <td th:text="${#temporals.format(a.data, 'dd/MM/yyyy')}"></td>
+                <td th:text="${a.dataFormatada}"></td>
                 <td th:text="|${#temporals.format(a.horario, 'HH:mm')} às ${#temporals.format(a.horarioFim, 'HH:mm')}|"></td>
                 <td th:text="${a.medico.nome}"></td>
-                <td th:text="${a.valor}" class="numero"></td>
+                <td th:text="${#numbers.formatDecimal(a.valor, 1, 'POINT', 2, 'COMMA')}" class="numero"></td>
                 <td>
-                    <a class="btn btn-sm btn-outline-consultas" th:href="@{/agendamentos/form/{id}(id=${a.id})}"
-                       sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Agendar</a>
-                    <a class="btn btn-sm btn-outline-excluir" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
-                       th:href="|/agenda/remove/${a.id}|"
-                       onclick="return window.confirm('Tem certeza que deseja excluir este horário?')">Excluir</a>
+                    <div class="d-flex align-items-start gap-2">
+                        <a class="btn btn-sm btn-outline-consultas" th:href="@{/agendamentos/form/{id}(id=${a.id})}"
+                           sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Agendar</a>
+                        <a class="btn btn-sm btn-outline-excluir" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
+                           th:href="|/agenda/remove/${a.id}|"
+                           th:data-confirmar="|Excluir o horário de ${a.dataFormatada} às ${#temporals.format(a.horario, 'HH:mm')} (${a.medico.nome})?|">Excluir</a>
+                    </div>
                 </td>
             </tr>
         </table>
     </div>
-    <p th:if="${#lists.isEmpty(horarios)}">Nenhum horário livre</p>
+    <p th:if="${#lists.isEmpty(horarios)}">Nenhum horário livre no momento.</p>
 </main>
 </body>
 </html>

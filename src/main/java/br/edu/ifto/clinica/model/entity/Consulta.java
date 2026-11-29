@@ -75,6 +75,13 @@ public class Consulta implements Serializable {
         return LocalDateTime.of(agendamento.getAgenda().getData(), agendamento.getAgenda().getHorario());
     }
 
+    /**
+     * @return data no formato 25/ago/2026, pelo horário da agenda (mesmo formato das outras telas)
+     */
+    public String getDataFormatada() {
+        return agendamento.getAgenda().getDataFormatada();
+    }
+
     public Long getId() {
         return id;
     }

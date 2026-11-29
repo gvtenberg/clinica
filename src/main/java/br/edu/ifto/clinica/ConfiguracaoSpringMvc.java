@@ -24,6 +24,6 @@ public class ConfiguracaoSpringMvc implements WebMvcConfigurer {
 //        registry.addViewController("/").setViewName("redirect:/consultas/list");
 //        registry.addRedirectViewController("/","/consultas/list");
 //        registry.addViewController("/").setViewName("forward:/consultas/list");
-        registry.addViewController("/").setViewName("/home"); //aponta para a página
+//        registry.addViewController("/").setViewName("/home"); // Atividade 9: a página inicial agora tem dados, então é atendida pelo HomeController
     }
 }

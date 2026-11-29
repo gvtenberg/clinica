@@ -1,0 +1,14 @@
+<!--/* Mensagens de erro ou de sucesso enviadas pelo controller (flash attributes).
+       Uso: <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
+       As de sucesso somem sozinhas depois de alguns segundos (interface.js) */-->
+<th:block th:fragment="mensagens">
+    <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <th:block th:text="${erro}"></th:block>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+
+    <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="status">
+        <th:block th:text="${sucesso}"></th:block>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+</th:block>

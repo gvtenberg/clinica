@@ -1,58 +1,47 @@
-<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head :: head('Pacientes Cadastrados')}"></head>
+<head th:replace="~{fragments/head :: head('Pacientes cadastrados')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Pacientes Cadastrados</h1>
+    <h1>Pacientes cadastrados</h1>
 
     <div class="d-flex flex-wrap mb-3 gap-3">
-        <a class="btn btn-primary" th:href="@{/pacientes/form}">Cadastrar Pacientes</a>
+        <a class="btn btn-primary" th:href="@{/pacientes/form}">Cadastrar paciente</a>
     </div>
 
-    <!--/* Mensagens de erro ou de sucesso enviadas pelo controller como flash attributes para a view */-->
-    <th:block th:if="${erro}">
-        <div class="alert alert-danger alert-dismissible fade show">
-            <th:block th:text="${erro}"></th:block>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    </th:block>
+    <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
-    <th:block th:if="${sucesso}">
-        <div class="alert alert-success alert-dismissible fade show">
-            <th:block th:text="${sucesso}"></th:block>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    </th:block>
-
-    <div class="table-responsive">
+    <div class="table-responsive" th:unless="${#lists.isEmpty(pacientes)}">
         <table class="table table-striped table-hover align-middle">
             <thead>
-                <tr>
-                    <th>Nome</th>
-                    <th>CPF</th>
-                    <th>E-mail</th>
-                    <th>Telefone</th>
-                    <th colspan="3">Ações</th>
-                </tr>
+            <tr>
+                <th>Nome</th>
+                <th>CPF</th>
+                <th>E-mail</th>
+                <th>Telefone</th>
+                <th>Ações</th>
+            </tr>
             </thead>
             <tr th:each="p : ${pacientes}">
                 <td th:text="${p.nome}"></td>
-                <td th:text="${p.cpf}"></td>
+                <td th:text="${p.cpf}" class="text-nowrap"></td>
                 <td th:text="${p.email}"></td>
-                <td th:text="${p.telefone}"></td>
-                <td> <a class="btn btn-sm btn-outline-editar" th:href="|/pacientes/edit/${p.id}|">Editar</a></td>
-                <td> <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-excluir" onclick="return window.confirm('Tem certeza que deseja excluir este registro?')"
-                        th:href="|/pacientes/remove/${p.id}|">Excluir</a></td> <!--/* Somente admin edita e exclui médico */-->
-                <td> <a class="btn btn-sm btn-outline-consultas" th:href="|/consultas/paciente/${p.id}|">Consultas</a></td>
+                <td th:text="${p.telefone}" class="text-nowrap"></td>
+                <td>
+                    <div class="d-flex align-items-start gap-2">
+                        <a class="btn btn-sm btn-outline-editar" th:href="|/pacientes/edit/${p.id}|">Editar</a>
+                        <!--/* Somente o admin exclui paciente */-->
+                        <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-excluir" th:href="|/pacientes/remove/${p.id}|"
+                           th:data-confirmar="|Excluir o(a) paciente ${p.nome}?|">Excluir</a>
+                        <a class="btn btn-sm btn-outline-consultas" th:href="|/consultas/paciente/${p.id}|">Consultas</a>
+                    </div>
+                </td>
             </tr>
         </table>
     </div>
-    <p th:if="${#lists.isEmpty(pacientes)}">Nenhum paciente cadastrado</p>
-
-    <div class="d-flex flex-wrap mb-3 gap-3">
-        <a class="btn btn-primary" th:href="@{/pacientes/form}">Cadastrar Pacientes</a>
-    </div>
+    <p th:if="${#lists.isEmpty(pacientes)}">Nenhum paciente cadastrado.</p>
 </main>
 </body>
 </html>

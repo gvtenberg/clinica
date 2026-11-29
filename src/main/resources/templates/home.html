@@ -1,4 +1,5 @@
-<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head :: head('Clínica')}"></head>
 
@@ -6,13 +7,10 @@
 <main class="container-md">
     <h1>Bem-vindo(a) à Clínica</h1>
 
-    <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show">
-        <th:block th:text="${sucesso}"></th:block>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+    <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
     <!--/* Atalhos conforme o perfil. Só chega aqui quem já fez login */-->
-    <div class="d-flex flex-wrap gap-3">
+    <div class="d-flex flex-wrap gap-3 mb-4">
         <a class="btn btn-primary" th:href="@{/agenda/list}">Horários</a>
         <a class="btn btn-primary" th:href="@{/agendamentos/list}">Agendamentos</a>
         <a sec:authorize="hasAnyRole('PACIENTE','MEDICO')" class="btn btn-primary"
@@ -22,6 +20,65 @@
         <a sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" class="btn btn-primary" th:href="@{/medicos/list}">Médicos</a>
         <a sec:authorize="hasRole('ADMIN')" class="btn btn-primary" th:href="@{/secretarios/list}">Secretários</a>
     </div>
+
+    <!--/* Paciente: os seus próximos agendamentos (o HomeController já busca só os dele) */-->
+    <section sec:authorize="hasRole('PACIENTE')">
+        <h2 class="h4">Seus próximos agendamentos</h2>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(agendamentos)}">
+            <table class="table table-striped table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Horário</th>
+                    <th>Médico</th>
+                    <th>Presença confirmada</th>
+                </tr>
+                </thead>
+                <tr th:each="ag : ${agendamentos}" th:classappend="${!ag.confirmado} ? 'table-warning'">
+                    <td th:text="${ag.agenda.dataFormatada}"></td>
+                    <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
+                    <td th:text="${ag.agenda.medico.nome}"></td>
+                    <td th:text="${ag.confirmado} ? 'Sim' : 'Não'"></td>
+                </tr>
+            </table>
+            <p>Para confirmar a presença ou cancelar, abra <a th:href="@{/agendamentos/list}">Agendamentos</a>.</p>
+        </div>
+        <p th:if="${#lists.isEmpty(agendamentos)}">
+            Você não tem consultas agendadas. <a th:href="@{/agenda/list}">Ver horários livres</a>
+        </p>
+    </section>
+
+    <!--/* Médico (os seus), secretário e administrador (todos): agendamentos de hoje, com o Registrar chegada */-->
+    <section sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+        <h2 class="h4">Agendamentos de hoje</h2>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(agendamentos)}">
+            <table class="table table-striped table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Horário</th>
+                    <th>Médico</th>
+                    <th>Paciente</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                </tr>
+                </thead>
+                <tr th:each="ag : ${agendamentos}">
+                    <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
+                    <td th:text="${ag.agenda.medico.nome}"></td>
+                    <td th:text="${ag.paciente.nome}"></td>
+                    <td th:text="${ag.situacao}"></td>
+                    <td>
+                        <form th:action="@{/consultas/chegada/{id}(id=${ag.id})}" method="post" th:if="${ag.situacao.name() == 'AGENDADO'}">
+                            <button type="submit" class="btn btn-sm btn-outline-editar">Registrar chegada</button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <p th:if="${#lists.isEmpty(agendamentos)}">Nenhum agendamento para hoje.</p>
+    </section>
 </main>
 </body>
 </html>

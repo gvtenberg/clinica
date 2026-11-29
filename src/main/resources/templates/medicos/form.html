@@ -1,10 +1,11 @@
+<!DOCTYPE html>
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
-<head th:replace="~{fragments/head :: head(${medico.id == null} ? 'Cadastrar Médico' : 'Editar Médico')}"></head>
+<head th:replace="~{fragments/head :: head(${medico.id == null} ? 'Cadastrar médico' : 'Editar médico')}"></head>
 
 <body>
 <main class="container-md">
-    <h1 th:text="${medico.id == null} ? 'Cadastrar Médico' : 'Editar Médico'"></h1>
+    <h1 th:text="${medico.id == null} ? 'Cadastrar médico' : 'Editar médico'"></h1>
 
     <form th:action="${medico.id == null} ? @{/medicos/save} : @{/medicos/update}" th:object="${medico}" method="post">
         <div th:replace="~{fragments/campos :: erros}"></div>
@@ -38,7 +39,7 @@
 
         <div th:replace="~{fragments/campos :: conta}"></div>
 
-        <input class="btn btn-primary" type="submit" th:value="${medico.id == null} ? 'Cadastrar Médico' : 'Salvar Alterações'">
+        <input class="btn btn-primary" type="submit" th:value="${medico.id == null} ? 'Cadastrar médico' : 'Salvar alterações'">
     </form>
 </main>
 </body>

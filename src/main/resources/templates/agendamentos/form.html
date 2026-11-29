@@ -1,10 +1,11 @@
+<!DOCTYPE html>
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
-<head th:replace="~{fragments/head :: head('Agendar Consulta')}"></head>
+<head th:replace="~{fragments/head :: head('Agendar consulta')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Agendar Consulta</h1>
+    <h1>Agendar consulta</h1>
 
     <form th:action="@{/agendamentos/save}" th:object="${agendamento}" method="post">
         <div th:replace="~{fragments/campos :: erros}"></div>
@@ -21,12 +22,12 @@
             <div class="col-md-6 mb-3">
                 <label class="form-label" for="quando">Data e horário:</label>
                 <input class="form-control" id="quando" type="text" disabled
-                       th:value="|${#temporals.format(agendamento.agenda.data, 'dd/MM/yyyy')}, ${#temporals.format(agendamento.agenda.horario, 'HH:mm')} às ${#temporals.format(agendamento.agenda.horarioFim, 'HH:mm')}|">
+                       th:value="|${agendamento.agenda.dataFormatada}, ${#temporals.format(agendamento.agenda.horario, 'HH:mm')} às ${#temporals.format(agendamento.agenda.horarioFim, 'HH:mm')}|">
             </div>
 
             <div class="col-md-6 mb-3">
                 <label class="form-label" for="valor">Valor (R$):</label>
-                <input class="form-control" id="valor" type="text" th:value="*{agenda.valor}" disabled>
+                <input class="form-control" id="valor" type="text" th:value="${#numbers.formatDecimal(agendamento.agenda.valor, 1, 'POINT', 2, 'COMMA')}" disabled>
             </div>
 
             <!--/* Secretário e administrador escolhem o paciente */-->
@@ -47,7 +48,7 @@
             </div>
         </div>
 
-        <input class="btn btn-primary" type="submit" value="Confirmar Agendamento">
+        <input class="btn btn-primary" type="submit" value="Confirmar agendamento">
         <a class="btn btn-outline-secondary" th:href="@{/agenda/list}">Voltar</a>
     </form>
 </main>

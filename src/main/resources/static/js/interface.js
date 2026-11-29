@@ -1,0 +1,53 @@
+/**
+ * Comportamentos comuns a todas as páginas:
+ * 1. As mensagens de sucesso somem sozinhas depois de 5 segundos (as de erro ficam até o usuário fechar)
+ * 2. Os botões Excluir abrem a janela de confirmação do Bootstrap, em vez do window.confirm do navegador
+ * 3. Depois do primeiro clique em enviar, os botões do formulário ficam desativados (evita clique duplo)
+ * O objeto bootstrap vem do bootstrap.bundle.min.js, carregado antes no footer.html
+ */
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Mensagens de sucesso
+    document.querySelectorAll('.alert-success.alert-dismissible').forEach(function (alerta) {
+        setTimeout(function () {
+            bootstrap.Alert.getOrCreateInstance(alerta).close();
+        }, 5000);
+    });
+
+    // 2. Janela de confirmação. Cada link Excluir tem o atributo data-confirmar com a pergunta
+    const janela = document.getElementById('janela-confirmacao');
+
+    if (janela !== null) {
+        const modal = bootstrap.Modal.getOrCreateInstance(janela);
+        const texto = document.getElementById('janela-confirmacao-texto');
+        let destino = null;
+
+        document.querySelectorAll('[data-confirmar]').forEach(function (link) {
+            link.addEventListener('click', function (evento) {
+                evento.preventDefault();      // Não segue o link agora: espera a confirmação
+                destino = link.href;
+                texto.textContent = link.dataset.confirmar;
+                modal.show();
+            });
+        });
+
+        document.getElementById('janela-confirmacao-botao').addEventListener('click', function () {
+            window.location.href = destino;
+        });
+    }
+
+    // 3. Clique duplo. O evento submit só acontece depois que o navegador aceitou os campos (required etc.)
+    document.querySelectorAll('form').forEach(function (formulario) {
+        formulario.addEventListener('submit', function () {
+            formulario.querySelectorAll('[type="submit"]').forEach(function (botao) {
+                botao.disabled = true;
+            });
+        });
+    });
+});
+
+// Ao voltar para a página pelo botão Voltar do navegador, ela pode vir da memória com os botões ainda desativados
+window.addEventListener('pageshow', function () {
+    document.querySelectorAll('[type="submit"]').forEach(function (botao) {
+        botao.disabled = false;
+    });
+});

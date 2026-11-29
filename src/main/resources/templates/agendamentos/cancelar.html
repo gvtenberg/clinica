@@ -1,22 +1,18 @@
+<!DOCTYPE html>
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
-<head th:replace="~{fragments/head :: head('Cancelar Agendamento')}"></head>
+<head th:replace="~{fragments/head :: head('Cancelar agendamento')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Cancelar Agendamento</h1>
+    <h1>Cancelar agendamento</h1>
 
-    <th:block th:if="${erro}">
-        <div class="alert alert-danger alert-dismissible fade show">
-            <th:block th:text="${erro}"></th:block>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    </th:block>
+    <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
     <p>
         <strong th:text="${agendamento.paciente.nome}"></strong> com
         <strong th:text="${agendamento.agenda.medico.nome}"></strong> em
-        <strong th:text="|${#temporals.format(agendamento.agenda.data, 'dd/MM/yyyy')} às ${#temporals.format(agendamento.agenda.horario, 'HH:mm')}|"></strong>
+        <strong th:text="|${agendamento.agenda.dataFormatada} às ${#temporals.format(agendamento.agenda.horario, 'HH:mm')}|"></strong>
     </p>
 
     <!--/* th:action inclui o token CSRF automaticamente */-->
@@ -28,7 +24,7 @@
             <textarea class="form-control" id="motivo" th:field="*{motivoCancelamento}" rows="3" maxlength="255" required></textarea>
         </div>
 
-        <input class="btn btn-danger" type="submit" value="Cancelar Agendamento">
+        <input class="btn btn-excluir" type="submit" value="Cancelar agendamento">
         <a class="btn btn-outline-secondary" th:href="@{/agendamentos/list}">Voltar</a>
     </form>
 </main>

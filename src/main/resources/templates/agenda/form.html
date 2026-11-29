@@ -1,10 +1,11 @@
+<!DOCTYPE html>
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
-<head th:replace="~{fragments/head :: head('Cadastrar Horário')}"></head>
+<head th:replace="~{fragments/head :: head('Cadastrar horário')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Cadastrar Horário</h1>
+    <h1>Cadastrar horário</h1>
 
     <form th:action="@{/agenda/save}" th:object="${agenda}" method="post">
         <div th:replace="~{fragments/campos :: erros}"></div>
@@ -44,7 +45,7 @@
             </div>
         </div>
 
-        <input class="btn btn-primary" type="submit" value="Cadastrar Horário">
+        <input class="btn btn-primary" type="submit" value="Cadastrar horário">
     </form>
 </main>
 </body>

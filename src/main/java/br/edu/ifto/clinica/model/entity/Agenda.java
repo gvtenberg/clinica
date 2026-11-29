@@ -8,7 +8,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Entidade que representa um horário da agenda de um médico.
@@ -93,6 +95,19 @@ public class Agenda implements Serializable {
      private Situacao situacao;
 
      public Agenda() {}
+
+    /**
+     * Formato das datas nas telas: 25/ago/2026. O Locale pt-BR escreve o mês em português
+     */
+    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MMM/yyyy", new Locale("pt", "BR"));
+
+    /**
+     * @return a data no formato 25/ago/2026. O Java escreve "ago." com ponto; o replace tira o ponto.
+     * Fica num lugar só: todas as telas que mostram data usam este método
+     */
+    public String getDataFormatada() {
+        return FORMATO_DATA.format(data).replace(".", "");
+    }
 
     public LocalTime getHorarioFim() {
          return horario.plusMinutes(duracao);
