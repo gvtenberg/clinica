@@ -10,6 +10,9 @@ body {
 
 /* Cor dos links do Bootstrap, no verde do sistema */
 :root {
+    /* Cores do sistema, usadas em todo o arquivo */
+    --cor-verde: #0f5c56;
+    --cor-verde-escuro: #0b433f;
     --bs-link-color-rgb: 15, 92, 86;
     --bs-link-hover-color-rgb: 11, 67, 63;
 }
@@ -22,8 +25,8 @@ body {
 /* Título de cada página, com a linha verde embaixo */
 h1 {
     font-size: 26px;
-    color: #0f5c56;
-    border-bottom: 3px solid #0f5c56;
+    color: var(--cor-verde);
+    border-bottom: 3px solid var(--cor-verde);
     padding-block: 8px;
     margin-bottom: 24px;
 }
@@ -31,7 +34,7 @@ h1 {
 /* ===== Navbar ===== */
 /* Fundo verde e texto branco, no lugar das cores do tema escuro do Bootstrap */
 .navbar, .navbar[data-bs-theme="dark"] {
-    background-color: #0f5c56;
+    background-color: var(--cor-verde);
     --bs-navbar-color: rgba(255, 255, 255, 0.85);
     --bs-navbar-hover-color: #ffffff;
     --bs-navbar-active-color: #ffffff;
@@ -41,7 +44,7 @@ h1 {
 
 /* Item do menu da página atual (definido pelo paginaAtual) */
 .navbar .nav-link.active {
-    background-color: #0b433f;
+    background-color: var(--cor-verde-escuro);
     border-radius: 6px;
 }
 
@@ -53,7 +56,7 @@ td a:not(.btn) {
 }
 
 td a:not(.btn):hover {
-    color: #0f5c56;
+    color: var(--cor-verde);
     text-decoration: underline;
     text-decoration-thickness: 2px;
 }
@@ -61,46 +64,46 @@ td a:not(.btn):hover {
 /* ===== Formulários ===== */
 /* Borda e sombra verdes no campo selecionado, no lugar do azul do Bootstrap */
 .form-control:focus, .form-select:focus, .form-check-input:focus {
-    border-color: #0f5c56;
+    border-color: var(--cor-verde);
     box-shadow: 0 0 0 0.25rem rgba(15, 92, 86, 0.25);
 }
 
 /* Caixa de marcar ("Lembrar de mim" no login) marcada em verde, no lugar do azul do Bootstrap */
 .form-check-input:checked {
-    background-color: #0f5c56;
-    border-color: #0f5c56;
+    background-color: var(--cor-verde);
+    border-color: var(--cor-verde);
 }
 
 /* ===== Botões (sobrescrevendo as variáveis do Bootstrap) ===== */
 /* Botão principal verde (Entrar, Salvar, Cadastrar), inclusive quando é desativado pelo interface.js */
 .btn-primary {
     --bs-btn-color: #ffffff;
-    --bs-btn-bg: #0f5c56;
-    --bs-btn-border-color: #0f5c56;
+    --bs-btn-bg: var(--cor-verde);
+    --bs-btn-border-color: var(--cor-verde);
     --bs-btn-hover-color: #ffffff;
-    --bs-btn-hover-bg: #0b433f;
-    --bs-btn-hover-border-color: #0b433f;
+    --bs-btn-hover-bg: var(--cor-verde-escuro);
+    --bs-btn-hover-border-color: var(--cor-verde-escuro);
     --bs-btn-active-color: #ffffff;
-    --bs-btn-active-bg: #0b433f;
-    --bs-btn-active-border-color: #0b433f;
+    --bs-btn-active-bg: var(--cor-verde-escuro);
+    --bs-btn-active-border-color: var(--cor-verde-escuro);
     --bs-btn-disabled-color: #ffffff;
-    --bs-btn-disabled-bg: #0f5c56;
-    --bs-btn-disabled-border-color: #0f5c56;
+    --bs-btn-disabled-bg: var(--cor-verde);
+    --bs-btn-disabled-border-color: var(--cor-verde);
     --bs-btn-focus-shadow-rgb: 15, 92, 86;
 }
 
 /* Botão de contorno verde (ex.: "Cadastre-se como paciente" no login), no lugar do azul do Bootstrap */
 .btn-outline-primary {
-    --bs-btn-color: #0f5c56;
-    --bs-btn-border-color: #0f5c56;
+    --bs-btn-color: var(--cor-verde);
+    --bs-btn-border-color: var(--cor-verde);
     --bs-btn-hover-color: #ffffff;
-    --bs-btn-hover-bg: #0f5c56;
-    --bs-btn-hover-border-color: #0f5c56;
+    --bs-btn-hover-bg: var(--cor-verde);
+    --bs-btn-hover-border-color: var(--cor-verde);
     --bs-btn-active-color: #ffffff;
-    --bs-btn-active-bg: #0b433f;
-    --bs-btn-active-border-color: #0b433f;
-    --bs-btn-disabled-color: #0f5c56;
-    --bs-btn-disabled-border-color: #0f5c56;
+    --bs-btn-active-bg: var(--cor-verde-escuro);
+    --bs-btn-active-border-color: var(--cor-verde-escuro);
+    --bs-btn-disabled-color: var(--cor-verde);
+    --bs-btn-disabled-border-color: var(--cor-verde);
     --bs-btn-focus-shadow-rgb: 15, 92, 86;
 }
 
@@ -138,18 +141,18 @@ td a:not(.btn):hover {
 
 /* Botão de contorno verde das listas (Consultas e Confirmar presença) */
 .btn-outline-consultas {
-    --bs-btn-color: #0f5c56;
+    --bs-btn-color: var(--cor-verde);
     --bs-btn-bg: transparent;
-    --bs-btn-border-color: #0f5c56;
+    --bs-btn-border-color: var(--cor-verde);
     --bs-btn-hover-color: #ffffff;
-    --bs-btn-hover-bg: #0f5c56;
-    --bs-btn-hover-border-color: #0f5c56;
+    --bs-btn-hover-bg: var(--cor-verde);
+    --bs-btn-hover-border-color: var(--cor-verde);
     --bs-btn-active-color: #ffffff;
-    --bs-btn-active-bg: #0b433f;
-    --bs-btn-active-border-color: #0b433f;
-    --bs-btn-disabled-color: #0f5c56;
+    --bs-btn-active-bg: var(--cor-verde-escuro);
+    --bs-btn-active-border-color: var(--cor-verde-escuro);
+    --bs-btn-disabled-color: var(--cor-verde);
     --bs-btn-disabled-bg: transparent;
-    --bs-btn-disabled-border-color: #0f5c56;
+    --bs-btn-disabled-border-color: var(--cor-verde);
 }
 
 /* Sombra cinza no botão selecionado pelo teclado */
@@ -181,7 +184,7 @@ td a:not(.btn):hover {
 
 /* Cabeçalho das tabelas em verde */
 .table thead th {
-    background-color: #0f5c56;
+    background-color: var(--cor-verde);
     color: #ffffff;
 }
 
@@ -215,15 +218,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* ===== Calendário da agenda (FullCalendar), com as cores do sistema no lugar do azul da biblioteca ===== */
 #calendario {
-    --fc-button-bg-color: #0f5c56;
-    --fc-button-border-color: #0f5c56;
-    --fc-button-hover-bg-color: #0b433f;
-    --fc-button-hover-border-color: #0b433f;
-    --fc-button-active-bg-color: #0b433f;
-    --fc-button-active-border-color: #0b433f;
+    --fc-button-bg-color: var(--cor-verde);
+    --fc-button-border-color: var(--cor-verde);
+    --fc-button-hover-bg-color: var(--cor-verde-escuro);
+    --fc-button-hover-border-color: var(--cor-verde-escuro);
+    --fc-button-active-bg-color: var(--cor-verde-escuro);
+    --fc-button-active-border-color: var(--cor-verde-escuro);
     --fc-today-bg-color: #e3f1ef;
-    --fc-event-bg-color: #0f5c56;
-    --fc-event-border-color: #0f5c56;
+    --fc-event-bg-color: var(--cor-verde);
+    --fc-event-border-color: var(--cor-verde);
 }
 #calendario .fc-event { cursor: pointer; }
 #calendario .fc-toolbar-title { font-size: 1.25rem; }
@@ -238,7 +241,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     border-radius: 3px;
     vertical-align: middle;
 }
-.legenda .cor-livre { background-color: #0f5c56; }
+.legenda .cor-livre { background-color: var(--cor-verde); }
 .legenda .cor-agendado { background-color: #8a939b; }
 
 .legenda .cor-feriado { background-color: rgba(240, 173, 78, 0.3); } /* Mesma cor do fundo do feriado no calendário */

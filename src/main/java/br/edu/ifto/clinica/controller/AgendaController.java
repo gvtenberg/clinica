@@ -258,7 +258,7 @@ public class AgendaController {
 
         attributes.addAttribute("data", dataInicio.toString());
         attributes.addAttribute("medico", m.getId());
-        return new ModelAndView("redirect:/agenda/list", model); // Volta para o calendário com o mês atual e médico selecionado
+        return new ModelAndView("redirect:/agenda/list"); // Volta para o calendário com o mês atual e médico selecionado
     }
 
     /**

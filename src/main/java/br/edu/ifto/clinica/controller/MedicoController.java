@@ -90,6 +90,7 @@ public class MedicoController {
      */
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Medico medico, BindingResult result, ModelMap model, RedirectAttributes attributes) {
+        medico.setId(null); // Novo cadastro: ignora um id enviado pelo formulário (F12), que pularia a conferência de CPF e e-mail repetidos
         validaCpf(medico, result);
         validaEmail(medico, result);
         validaIdade(medico, result);

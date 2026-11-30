@@ -66,7 +66,7 @@
                     <!--/* Editar e Excluir só nas linhas que têm consulta */-->
                     <div class="d-flex align-items-start gap-2" th:if="${c != null}">
                         <!--/* O secretário e o admin editam todas; o médico, só as suas (o verificaAcesso também confere) */-->
-                        <a class="btn btn-sm btn-outline-editar" th:href="|/consultas/edit/${c.id}|"
+                        <a class="btn btn-sm btn-outline-editar" th:href="@{/consultas/edit/{id}(id=${c.id})}"
                            th:if="${#authorization.expression('hasAnyRole(''SECRETARIO'', ''ADMIN'')') or doMedicoLogado}">Editar</a>
                         <form th:action="@{/consultas/remove/{id}(id=${c.id})}" method="post" sec:authorize="hasRole('ADMIN')">
                             <button type="submit" class="btn btn-sm btn-outline-excluir"
@@ -87,7 +87,7 @@
             </tfoot>
         </table>
     </div>
-    <p th:if="${#lists.isEmpty(consultas) and #lists.isEmpty(agendamentos)}">
+    <p th:if="${#lists.isEmpty(consultas) and #lists.isEmpty(agendamentos)}">Nenhuma consulta registrada.</p>
 </main>
 </body>
 </html>

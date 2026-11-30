@@ -87,6 +87,7 @@ public class PacienteController {
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Paciente paciente, BindingResult result, ModelMap model, RedirectAttributes attributes,
                              Authentication authentication, HttpServletRequest request) throws ServletException {
+        paciente.setId(null); // Novo cadastro: ignora um id enviado pelo formulário (F12), que pularia a conferência de CPF e e-mail repetidos
         validaCpf(paciente, result);
         validaEmail(paciente, result);
         validaUsuario(paciente, result);

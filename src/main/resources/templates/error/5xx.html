@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!--/* Página exibida pelo Spring para os erros 5xx (ex.: 500), quando algo falha no servidor */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Erro no servidor')}"></head>
+
+<body>
+    <main class="container-md">
+        <h1>Erro no servidor</h1>
+        <p>Ocorreu um problema inesperado. Tente novamente em alguns instantes.</p>
+        <a class="btn btn-primary" th:href="@{/}">Voltar ao início</a>
+    </main>
+</body>
+</html>

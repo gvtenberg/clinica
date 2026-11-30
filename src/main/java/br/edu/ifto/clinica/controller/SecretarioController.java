@@ -70,6 +70,7 @@ public class SecretarioController {
      */
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Secretario secretario, BindingResult result, ModelMap model, RedirectAttributes attributes) {
+        secretario.setId(null); // Novo cadastro: ignora um id enviado pelo formulário (F12), que pularia a conferência de CPF e e-mail repetidos
         validaCpf(secretario, result);
         validaEmail(secretario, result);
         validaIdade(secretario, result);

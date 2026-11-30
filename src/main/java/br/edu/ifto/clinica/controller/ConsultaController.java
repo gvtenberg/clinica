@@ -145,6 +145,11 @@ public class ConsultaController {
             return new ModelAndView("redirect:/consultas/list");
         }
 
+        if(dados.getObservacao() != null && dados.getObservacao().length() > 255) {
+            attributes.addFlashAttribute("erro", "A observação deve ter no máximo 255 caracteres");
+            return new ModelAndView("redirect:/consultas/edit/" + consulta.getId());
+        }
+
         consulta.setObservacao(dados.getObservacao());
         consultaRepository.save(consulta);
         attributes.addFlashAttribute("sucesso", "Consulta do(a) Paciente '" + consulta.getPaciente().getNome() + "' atualizada com sucesso");

@@ -41,12 +41,12 @@
                 <td>
                     <div class="d-flex align-items-start gap-2">
                         <!--/* Somente o administrador edita e exclui médicos */-->
-                        <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-editar" th:href="|/medicos/edit/${m.id}|">Editar</a>
+                        <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-editar" th:href="@{/medicos/edit/{id}(id=${m.id})}">Editar</a>
                         <form th:action="@{/medicos/remove/{id}(id=${m.id})}" method="post" sec:authorize="hasRole('ADMIN')">
                             <button type="submit" class="btn btn-sm btn-outline-excluir"
                                     th:data-confirmar="|Excluir o(a) médico(a) ${m.nome}?|">Excluir</button>
                         </form>
-                        <a class="btn btn-sm btn-outline-consultas" th:href="|/consultas/medico/${m.id}|">Consultas</a>
+                        <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/medico/{id}(id=${m.id})}">Consultas</a>
                     </div>
                 </td>
             </tr>

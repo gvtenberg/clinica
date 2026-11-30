@@ -14,19 +14,19 @@
 
             <div class="card shadow-sm">
                 <h1 class="card-header h5 d-flex align-items-center gap-2">
-                    <img src="/images/logo.svg" alt="" width="28" height="28">Bem-vindo(a) à Clínica
+                    <img th:src="@{/images/logo.svg}" alt="" width="28" height="28">Bem-vindo(a) à Clínica
                 </h1>
                 <div class="card-body">
                     <form th:action="@{/login}" method="post"> <!--/* Os dados são enviados ao Spring Security, pois não há método POST /login nos controllers */-->
                         <div class="mb-3">
                             <label for="username" class="form-label">Usuário, e-mail ou CPF</label>
                             <input id="username" name="username" class="form-control"
-                                   required autofocus autocomplete="login">
+                                   required autofocus autocomplete="username">
                         </div>
                         <div class="mb-3">
                             <label for="password" class="form-label">Senha</label>
                             <input id="password" name="password" type="password" class="form-control"
-                                   required autocomplete="senha">
+                                   required autocomplete="current-password">
                         </div>
                         <div class="form-check mb-3">
                             <input id="remember-me" name="remember-me" type="checkbox" class="form-check-input">

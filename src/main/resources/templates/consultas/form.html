@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <!--/* Dados de uma consulta (ConsultaController). O médico, o secretário e o administrador alteram a observação; o paciente só vê */-->
-<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head :: head('Consulta')}"></head>
 
 <body>
 <main class="container-md">
     <h1>Consulta</h1>
+
+    <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
     <!--/* Paciente, médico, data e valor vêm do agendamento e são apenas exibidos. Só a observação é enviada */-->
     <dl class="row">
@@ -29,7 +31,7 @@
 
         <div class="mb-3">
             <label class="form-label" for="observacao">Observação:</label>
-            <input class="form-control" id="observacao" type="text" th:field="*{observacao}" placeholder="Observação">
+            <input class="form-control" id="observacao" type="text" th:field="*{observacao}" maxlength="255" placeholder="Observação">
         </div>
 
         <button class="btn btn-primary" type="submit">Salvar alterações</button>

@@ -86,6 +86,10 @@ public class AgendamentoController {
             attributes.addFlashAttribute("erro", "Horário não encontrado");
             return new ModelAndView("redirect:/agenda/list");
         }
+        // Campos que o formulário não envia são ignorados, para que um id enviado pelo F12 não sobrescreva o agendamento de outra pessoa
+        agendamento.setId(null);
+        agendamento.setConsulta(null);
+        agendamento.setMotivoCancelamento(null);
         agendamento.setAgenda(agenda);
 
         Paciente pacienteLogado = pacienteRepository.findByLogin(usuarioLogado.getUsername());
@@ -191,6 +195,11 @@ public class AgendamentoController {
 
         if(dados.getMotivoCancelamento() == null || dados.getMotivoCancelamento().isBlank()) {
             attributes.addFlashAttribute("erro", "Informe o motivo do cancelamento");
+            return new ModelAndView("redirect:/agendamentos/cancelar/" + agendamento.getId());
+        }
+
+        if(dados.getMotivoCancelamento().trim().length() > 255) {
+            attributes.addFlashAttribute("erro", "O motivo deve ter no máximo 255 caracteres");
             return new ModelAndView("redirect:/agendamentos/cancelar/" + agendamento.getId());
         }
 

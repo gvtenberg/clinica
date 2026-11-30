@@ -30,6 +30,7 @@ public class SecurityConfiguration {
         http
                 .authorizeHttpRequests(auth -> auth
                         // Arquivos estáticos acessíveis sem login
+                        .requestMatchers("/error").permitAll() // Páginas de erro (error/4xx.html, 5xx.html...) também para quem não fez login
                         .requestMatchers("/css/**", "/js/**", "/images/**").permitAll() // O "/" foi retirado daqui para que o visitante seja levado direto à tela de login
 
                         // O paciente pode fazer o próprio cadastro, sem login

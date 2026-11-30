@@ -36,6 +36,8 @@ public class Paciente extends PessoaFisica implements Serializable {
      */
     public int getFaltas() {
         int faltas = 0;
+        if (agendamentos == null) // Paciente novo, vindo do formulário
+            return 0;
         for (Agendamento a : agendamentos)
             if (a.getSituacao() == Agendamento.Situacao.FALTOU)
                 faltas++;

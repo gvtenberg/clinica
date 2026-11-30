@@ -38,6 +38,7 @@ public class Usuario {
     @Size(max = 50, message = "O usuário deve ter no máximo 50 caracteres", groups = Cadastro.class)
     @Pattern(regexp = "^[a-zA-Z0-9._]*[a-zA-Z][a-zA-Z0-9._]*$", groups = Cadastro.class,
             message = "O usuário deve ter pelo menos uma letra e só pode ter letras, números, ponto e sublinhado")
+    @Column(unique = true, nullable = false)
     private String usuario;
 
     /**

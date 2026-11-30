@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!--/* Página exibida pelo Spring para os erros 4xx (ex.: 400) que não têm página própria */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Requisição inválida')}"></head>
+
+<body>
+    <main class="container-md">
+        <h1>Requisição inválida</h1>
+        <p>Não foi possível atender ao pedido. Confira os dados informados e tente novamente.</p>
+        <a class="btn btn-primary" th:href="@{/}">Voltar ao início</a>
+    </main>
+</body>
+</html>

@@ -24,15 +24,15 @@
             </thead>
             <tr th:each="c : ${consultas}">
                 <td th:text="|${c.dataFormatada} às ${#temporals.format(c.data, 'HH:mm')}|"></td> <!--/* Mostra, por exemplo, 25/ago/2026 às 19:30 */-->
-                <td> <a th:href="|/consultas/paciente/${c.paciente.id}|" th:text="${c.paciente.nome}"
+                <td> <a th:href="@{/consultas/paciente/{id}(id=${c.paciente.id})}" th:text="${c.paciente.nome}"
                         th:title="'Ver Consultas do(a) Paciente \'' + ${c.paciente.nome} + '\''"></a></td>
-                <td> <a th:href="|/consultas/medico/${c.medico.id}|" th:text="${c.medico.nome}"
+                <td> <a th:href="@{/consultas/medico/{id}(id=${c.medico.id})}" th:text="${c.medico.nome}"
                         th:title="'Ver Consultas do(a) Médico(a) \'' + ${c.medico.nome} + '\''"></a></td>
                 <td th:text="${c.observacao}"></td>
                 <td th:text="${#numbers.formatDecimal(c.valor, 1, 'POINT', 2, 'COMMA')}" class="numero"></td>
                 <td>
                     <div class="d-flex align-items-start gap-2">
-                        <a class="btn btn-sm btn-outline-editar" th:href="|/consultas/edit/${c.id}|">Editar</a>
+                        <a class="btn btn-sm btn-outline-editar" th:href="@{/consultas/edit/{id}(id=${c.id})}">Editar</a>
                         <!--/* Somente o administrador exclui consultas */-->
                         <form th:action="@{/consultas/remove/{id}(id=${c.id})}" method="post" sec:authorize="hasRole('ADMIN')">
                             <button type="submit" class="btn btn-sm btn-outline-excluir"

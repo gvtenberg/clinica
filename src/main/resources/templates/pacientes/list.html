@@ -34,13 +34,13 @@
                 <td th:text="${p.faltas}" class="numero"></td> <!--/* Paciente.getFaltas() */-->
                 <td>
                     <div class="d-flex align-items-start gap-2">
-                        <a class="btn btn-sm btn-outline-editar" th:href="|/pacientes/edit/${p.id}|">Editar</a>
+                        <a class="btn btn-sm btn-outline-editar" th:href="@{/pacientes/edit/{id}(id=${p.id})}">Editar</a>
                         <!--/* Somente o administrador exclui pacientes */-->
                         <form th:action="@{/pacientes/remove/{id}(id=${p.id})}" method="post" sec:authorize="hasRole('ADMIN')">
                             <button type="submit" class="btn btn-sm btn-outline-excluir"
                                     th:data-confirmar="|Excluir o(a) paciente ${p.nome}?|">Excluir</button>
                         </form>
-                        <a class="btn btn-sm btn-outline-consultas" th:href="|/consultas/paciente/${p.id}|">Consultas</a>
+                        <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/paciente/{id}(id=${p.id})}">Consultas</a>
                     </div>
                 </td>
             </tr>
