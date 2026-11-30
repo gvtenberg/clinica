@@ -1,10 +1,12 @@
 package br.edu.ifto.clinica.controller;
 
 import br.edu.ifto.clinica.model.entity.Agenda;
+import br.edu.ifto.clinica.model.entity.Agendamento;
 import br.edu.ifto.clinica.model.entity.Medico;
 import br.edu.ifto.clinica.model.repository.AgendaRepository;
 import br.edu.ifto.clinica.model.repository.MedicoRepository;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -56,69 +58,106 @@ public class AgendaController {
     }
 
     /**
-     * Calendário do mês com os horários livres. Os parâmetros vêm da URL (?mes=2026-12&dia=2026-12-03...)
-     * e são opcionais (required = false). Sem o mês, mostra o mês atual.
-     * O médico vê apenas os seus horários. Os demais perfis podem filtrar por especialidade e médico
+     * Tela do calendário. Quem desenha o calendário é a biblioteca FullCalendar (JavaScript), que depois
+     * busca os horários no método eventos. Aqui só são preparados os filtros e a data inicial.
+     * Os parâmetros vêm da URL e são opcionais. O médico vê apenas a própria agenda, por isso não tem filtros
      */
     @GetMapping("/list")
-    public ModelAndView listar(@RequestParam(required = false) YearMonth mes,
-                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dia,
+    public ModelAndView listar(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate data,
                                @RequestParam(required = false) Medico.Especialidade especialidade,
                                @RequestParam(required = false) Long medico,
                                @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
         if(medicoLogado != null) {
             medico = medicoLogado.getId(); // O médico só vê a própria agenda, mesmo que outro id venha na URL
             especialidade = null;
         }
 
-        YearMonth mesAtual = YearMonth.now();
-        if(mes == null || mes.isBefore(mesAtual))
-            mes = mesAtual; // Meses passados não têm horários livres
+        List<Medico> medicos;
+        if(especialidade == null)
+            medicos = medicoRepository.findAllByOrderByNome();
+        else
+            medicos = medicoRepository.findByEspecialidadeOrderByNome(especialidade);
 
-        List<Agenda> horarios = agendaRepository.findLivresDoPeriodo(Agenda.Situacao.DISPONIVEL, medico, especialidade,
-                mes.atDay(1), mes.atEndOfMonth(), LocalDate.now(), LocalTime.now());
-
-        // Quantidade de horários livres em cada dia, para mostrar no calendário
-        Map<LocalDate, Integer> vagasPorDia = new HashMap<>();
-        for(Agenda a : horarios)
-            vagasPorDia.put(a.getData(), vagasPorDia.getOrDefault(a.getData(), 0) + 1);
-
-        // Semanas do calendário, de domingo a sábado. A primeira começa no domingo anterior ao dia 1,
-        // por isso pode ter dias do mês anterior (e a última, do mês seguinte)
-        LocalDate inicio = mes.atDay(1).minusDays(mes.atDay(1).getDayOfWeek().getValue() % 7);
-        List<List<LocalDate>> semanas = new ArrayList<>();
-        for(LocalDate d = inicio; !d.isAfter(mes.atEndOfMonth()); ) {
-            List<LocalDate> semana = new ArrayList<>();
-            for(int i = 0; i < 7; i++) {
-                semana.add(d);
-                d = d.plusDays(1);
-            }
-            semanas.add(semana);
-        }
-
-        // Horários do dia escolhido, agrupados por médico. O LinkedHashMap mantém a ordem da busca (nome do médico)
-        Map<Medico, List<Agenda>> horariosDoDia = new LinkedHashMap<>();
-        if(dia != null)
-            for(Agenda a : horarios)
-                if(a.getData().equals(dia))
-                    horariosDoDia.computeIfAbsent(a.getMedico(), m -> new ArrayList<>()).add(a);
-
-        model.addAttribute("mes", mes);
-        model.addAttribute("mesAtual", mesAtual);
-        model.addAttribute("nomeMes", mes.format(DateTimeFormatter.ofPattern("MMMM 'de' yyyy", new Locale("pt", "BR"))));
-        model.addAttribute("dia", dia);
-        model.addAttribute("hoje", LocalDate.now());
-        model.addAttribute("semanas", semanas);
-        model.addAttribute("vagasPorDia", vagasPorDia);
-        model.addAttribute("horariosDoDia", horariosDoDia);
+        model.addAttribute("data", data != null ? data : LocalDate.now());
         model.addAttribute("especialidade", especialidade);
         model.addAttribute("medico", medico);
         model.addAttribute("especialidades", Medico.Especialidade.values());
-        model.addAttribute("medicos", especialidade == null ? medicoRepository.findAllByOrderByNome()
-                : medicoRepository.findByEspecialidadeOrderByNome(especialidade));
+        model.addAttribute("medicos", medicos);
 
         return new ModelAndView("agenda/list", model);
+    }
+
+    /**
+     * Horários de um período em JSON, no formato de "evento" que o FullCalendar entende.
+     * O FullCalendar chama este endereço sozinho sempre que muda o mês ou a semana na tela, enviando
+     * start e end (ex.: 2026-11-30T00:00:00-03:00). Só a data (os 10 primeiros caracteres) interessa.
+     * @ResponseBody faz o Spring devolver a lista convertida em JSON (pela biblioteca Jackson, que já vem
+     * no Spring Boot), em vez de procurar uma página HTML.
+     * Cada evento é um Map, e não a própria Agenda, para enviar só o necessário: a entidade levaria junto
+     * o médico, que tem a lista de horários, que tem o médico... e o JSON não terminaria.
+     * O paciente recebe só os horários livres. A equipe recebe também os agendados, com o nome do paciente
+     */
+    @GetMapping("/eventos")
+    @ResponseBody
+    public List<Map<String, Object>> eventos(@RequestParam String start, @RequestParam String end,
+                                             @RequestParam(required = false) Medico.Especialidade especialidade,
+                                             @RequestParam(required = false) Long medico,
+                                             @AuthenticationPrincipal UserDetails usuarioLogado) { // https://fullcalendar.io/
+
+        LocalDate inicio = LocalDate.parse(start.substring(0, 10));
+        LocalDate fim = LocalDate.parse(end.substring(0, 10));
+
+        Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
+        if(medicoLogado != null) {
+            medico = medicoLogado.getId();
+            especialidade = null;
+        }
+
+        boolean equipe = false;
+        for(GrantedAuthority perfl1 : usuarioLogado.getAuthorities())
+            if(!perfl1.getAuthority().equals("ROLE_PACIENTE"))
+                equipe = true; // se não for o paciente, então é um médico, admin ou secretário
+
+        List<Map<String, Object>> eventos = new ArrayList<>();
+        for(Agenda a : agendaRepository.findLivresDoPeriodo(Agenda.Situacao.DISPONIVEL, medico, especialidade, inicio, fim, LocalDate.now(), LocalTime.now()))
+            eventos.add(evento(a, a.getMedico().getNome(), "#0f5c56"));
+
+        if(equipe){
+            for(Agenda a : agendaRepository.findDoPeriodo(Agenda.Situacao.AGENDADO, medico, especialidade, inicio, fim)){
+                String paciente = "";
+
+                for(Agendamento ag : a.getAgendamentos()){
+                    if(ag.getSituacao() == Agendamento.Situacao.AGENDADO)
+                        paciente = ag.getPaciente().getNome();
+                }
+
+                Map<String, Object> e = evento(a, "Agendado: " + paciente, "#8a939b");
+                e.put("paciente", paciente);
+                eventos.add(e);
+            }
+        }
+        return eventos;
+    }
+
+    /**
+     * Monta um evento do FullCalendar. Os nomes id, title, start, end e color são os que a biblioteca espera.
+     * Os demais (medico, especialidade, valor, situacao) ela guarda em extendedProps, e a página os mostra na janela de detalhes
+     */
+    private Map<String, Object> evento(Agenda agenda, String titulo, String cor) {
+        Map<String, Object> evento = new HashMap<>();
+        evento.put("id", agenda.getId());
+        evento.put("title", titulo);
+        evento.put("start", LocalDateTime.of(agenda.getData(), agenda.getHorario()).toString()); // gera o formato 2026-11-29T018:00
+        evento.put("end", LocalDateTime.of(agenda.getData(), agenda.getHorario()).plusMinutes(agenda.getDuracao()).toString());
+        evento.put("color", cor);
+        evento.put("medico", agenda.getMedico().getNome());
+        evento.put("especialidade", agenda.getMedico().getEspecialidade().getDescricao());
+        evento.put("valor", agenda.getValor());
+        evento.put("situacao", agenda.getSituacao().toString());
+
+        return evento;
     }
 
     /**
@@ -218,7 +257,7 @@ public class AgendaController {
 
         attributes.addFlashAttribute("sucesso", mensagem);
 
-        attributes.addAttribute("mes", YearMonth.from(dataInicio).toString());
+        attributes.addAttribute("data", dataInicio.toString());
         attributes.addAttribute("medico", m.getId());
         return new ModelAndView("redirect:/agenda/list", model); // Volta para o calendário com o mês atual e médico selecionado
     }
@@ -249,9 +288,8 @@ public class AgendaController {
             attributes.addFlashAttribute("sucesso", "Horário excluído com sucesso");
         }
 
-        // addAttribute (sem Flash) coloca os valores na URL: volta ao calendário no mês e no dia do horário
-        attributes.addAttribute("mes", YearMonth.from(agenda.getData()).toString());
-        attributes.addAttribute("dia", agenda.getData().toString()); // toString() gera 2026-12-03, o formato lido pelo @DateTimeFormat
+        // addAttribute (sem Flash) coloca o valor na URL: o calendário volta a abrir na data do horário excluído
+        attributes.addAttribute("data", agenda.getData().toString()); // toString() gera 2026-12-03, o formato lido pelo @DateTimeFormat
 
         return new ModelAndView("redirect:/agenda/list");
     }

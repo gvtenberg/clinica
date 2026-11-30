@@ -41,4 +41,17 @@ public interface AgendaRepository extends JpaRepository<Agenda, Long> {
                                      @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
                                      @Param("hoje") LocalDate hoje, @Param("agora") LocalTime agora);
 
+    /**
+     * Horários de um período em uma situação, inclusive os que já passaram.
+     * Usada para mostrar os horários agendados no calendário da equipe (médico, secretário e administrador)
+     */
+    @Query("select a from Agenda a where a.situacao = :situacao " +
+            "and (:idMedico is null or a.medico.id = :idMedico) " +
+            "and (:especialidade is null or a.medico.especialidade = :especialidade) " +
+            "and a.data between :inicio and :fim " +
+            "order by a.data, a.horario")
+    List<Agenda> findDoPeriodo(@Param("situacao") Agenda.Situacao situacao,
+                               @Param("idMedico") Long idMedico,
+                               @Param("especialidade") Medico.Especialidade especialidade,
+                               @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim);
 }

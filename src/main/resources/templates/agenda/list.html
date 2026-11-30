@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!--/* Calendário do mês com os horários livres, filtros e os horários do dia escolhido (AgendaController) */-->
+<!--/* Calendário dos horários (biblioteca FullCalendar), com filtros e uma janela de detalhes ao clicar no horário (AgendaController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head :: head('Horários livres')}"></head>
+<head th:replace="~{fragments/head :: head('Horários')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Horários livres</h1>
+    <h1>Horários</h1>
 
     <div class="d-flex flex-wrap mb-3 gap-3" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
         <a class="btn btn-primary" th:href="@{/agenda/form}">Gerar horários</a>
@@ -16,7 +16,6 @@
 
     <!--/* Filtros (o médico vê só a própria agenda, por isso não tem filtros). O method="get" coloca os campos na URL */-->
     <form class="row g-2 align-items-end mb-3" th:action="@{/agenda/list}" method="get" sec:authorize="!hasRole('MEDICO')">
-        <input type="hidden" name="mes" th:value="${mes}">
         <div class="col-sm-5">
             <label class="form-label" for="especialidade">Especialidade:</label>
             <select class="form-select" id="especialidade" name="especialidade">
@@ -36,57 +35,109 @@
         </div>
     </form>
 
-    <!--/* Mês anterior e próximo. Os links mantêm os filtros escolhidos */-->
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <a class="btn btn-sm btn-outline-consultas" th:classappend="${mes == mesAtual} ? 'disabled'"
-           th:href="@{/agenda/list(mes=${mes.minusMonths(1)}, especialidade=${especialidade}, medico=${medico})}">&laquo; Anterior</a>
-        <h2 class="h4 m-0 text-capitalize" th:text="${nomeMes}"></h2>
-        <a class="btn btn-sm btn-outline-consultas"
-           th:href="@{/agenda/list(mes=${mes.plusMonths(1)}, especialidade=${especialidade}, medico=${medico})}">Próximo &raquo;</a>
-    </div>
+    <!--/* Legenda das cores. A equipe vê também os horários agendados */-->
+    <p class="legenda">
+        <span class="cor-livre"></span> Livre
+        <th:block sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"><span class="cor-agendado ms-3"></span> Agendado</th:block>
+        <span class="ms-3 text-body-secondary">Clique em um horário para ver os detalhes.</span>
+    </p>
 
-    <div class="table-responsive">
-        <table class="table table-bordered calendario">
-            <thead>
-            <tr><th>Dom</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th></tr>
-            </thead>
-            <tr th:each="semana : ${semanas}">
-                <!--/* Cada célula é um dia. Dias de outro mês ficam apagados; o dia escolhido fica destacado */-->
-                <td th:each="d : ${semana}" th:with="vagas=${vagasPorDia.get(d)}"
-                    th:classappend="|${d.month != mes.month ? 'fora-do-mes' : ''} ${d == dia ? 'dia-escolhido' : ''} ${d == hoje ? 'hoje' : ''}|">
-                    <th:block th:if="${d.month == mes.month}">
-                        <span class="numero-dia" th:text="${d.dayOfMonth}"></span>
-                        <a th:if="${vagas != null}" class="btn btn-sm btn-outline-consultas d-block mt-1"
-                           th:href="@{/agenda/list(mes=${mes}, dia=${d}, especialidade=${especialidade}, medico=${medico})}"
-                           th:text="${vagas == 1} ? '1 vaga' : |${vagas} vagas|"></a>
-                    </th:block>
-                </td>
-            </tr>
-        </table>
-    </div>
+    <!--/* O FullCalendar desenha o calendário dentro desta div */-->
+    <div id="calendario" class="mb-4"></div>
 
-    <!--/* Horários do dia escolhido, agrupados por médico */-->
-    <th:block th:if="${dia != null}">
-        <h2 class="h4" th:text="|Horários de ${#temporals.format(dia, 'dd/MM/yyyy')}|"></h2>
-        <p th:if="${horariosDoDia.isEmpty()}">Nenhum horário livre neste dia.</p>
-        <div class="card mb-3" th:each="grupo : ${horariosDoDia}">
-            <div class="card-header"
-                 th:text="|${grupo.key.nome} (${grupo.key.especialidade.descricao}) - R$ ${#numbers.formatDecimal(grupo.value[0].valor, 1, 'POINT', 2, 'COMMA')}|"></div>
-            <div class="card-body d-flex flex-wrap gap-2">
-                <div class="d-flex gap-1" th:each="a : ${grupo.value}">
-                    <a class="btn btn-sm btn-outline-consultas" th:href="@{/agendamentos/form/{id}(id=${a.id})}"
-                       sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')"
-                       th:text="${#temporals.format(a.horario, 'HH:mm')}" th:title="|Agendar às ${#temporals.format(a.horario, 'HH:mm')}|"></a>
-                    <span class="btn btn-sm disabled" sec:authorize="hasRole('MEDICO')" th:text="${#temporals.format(a.horario, 'HH:mm')}"></span>
-                    <form th:action="@{/agenda/remove/{id}(id=${a.id})}" method="post" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
-                        <button type="submit" class="btn btn-sm btn-outline-excluir" title="Excluir horário"
-                                th:data-confirmar="|Excluir o horário de ${a.dataFormatada} às ${#temporals.format(a.horario, 'HH:mm')} (${a.medico.nome})?|">&times;</button>
+    <!--/* Janela (modal do Bootstrap) com os detalhes do horário clicado. O JavaScript preenche os textos e os endereços */-->
+    <div class="modal fade" id="detalhes" tabindex="-1" aria-labelledby="detalhes-titulo" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="detalhes-titulo">Horário</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <dl class="row mb-0">
+                        <dt class="col-4">Data</dt><dd class="col-8" id="detalhe-data"></dd>
+                        <dt class="col-4">Médico</dt><dd class="col-8" id="detalhe-medico"></dd>
+                        <dt class="col-4">Especialidade</dt><dd class="col-8" id="detalhe-especialidade"></dd>
+                        <dt class="col-4">Valor</dt><dd class="col-8" id="detalhe-valor"></dd>
+                        <dt class="col-4">Situação</dt><dd class="col-8" id="detalhe-situacao"></dd>
+                        <dt class="col-4 d-none detalhe-agendado">Paciente</dt><dd class="col-8 d-none detalhe-agendado" id="detalhe-paciente"></dd>
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <!--/* Cada botão só existe para os perfis que podem usá-lo. O JavaScript mostra só os que valem para o horário */-->
+                    <a class="btn btn-primary detalhe-livre" id="botao-agendar" href="#"
+                       sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Agendar</a>
+                    <form class="detalhe-livre" id="form-excluir" th:action="@{/agenda/remove/0}" method="post"
+                          sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+                        <button type="submit" class="btn btn-outline-excluir">Excluir horário</button>
                     </form>
+                    <a class="btn btn-outline-consultas detalhe-agendado" th:href="@{/agendamentos/list}"
+                       sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">Ver agendamentos</a>
                 </div>
             </div>
         </div>
-    </th:block>
-    <p th:if="${dia == null}">Escolha um dia com vagas para ver os horários.</p>
+    </div>
+
+    <!--/* Biblioteca FullCalendar (gratuita) e a tradução para o português, carregadas pelo CDN como o Bootstrap */-->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.22/locales/pt-br.global.min.js"></script>
+
+    <!--/* th:inline="javascript" deixa o Thymeleaf escrever valores do Java dentro do JavaScript (data, filtros) */-->
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            const dataInicial = /*[[${data}]]*/ '2026-12-01';
+            const especialidade = /*[[${especialidade}]]*/ null;
+            const medico = /*[[${medico}]]*/ null;
+
+            // Endereço dos eventos com os filtros. O FullCalendar acrescenta start e end sozinho
+            const filtros = new URLSearchParams();
+            if (especialidade) filtros.append('especialidade', especialidade);
+            if (medico) filtros.append('medico', medico);
+
+            const calendario = new FullCalendar.Calendar(document.getElementById('calendario'), {
+                locale: 'pt-br',
+                initialView: 'dayGridMonth',
+                initialDate: dataInicial,
+                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' },
+                height: 'auto',
+                dayMaxEvents: 3,          // No mês, mostra até 3 horários por dia e um link "+ mais"
+                slotMinTime: '06:00:00',  // Na semana e no dia, a grade começa às 6h (e vai até a meia-noite)
+                allDaySlot: false,
+                eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
+                events: '/agenda/eventos?' + filtros.toString(),
+
+                // Clique em um horário: preenche e abre a janela de detalhes
+                eventClick: function (info) {
+                    const e = info.event;
+                    const p = e.extendedProps;
+                    const livre = p.situacao === 'DISPONIVEL';
+
+                    document.getElementById('detalhes-titulo').textContent =
+                        e.start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' às ' +
+                        e.end.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    document.getElementById('detalhe-data').textContent =
+                        e.start.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+                    document.getElementById('detalhe-medico').textContent = p.medico;
+                    document.getElementById('detalhe-especialidade').textContent = p.especialidade;
+                    document.getElementById('detalhe-valor').textContent = p.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    document.getElementById('detalhe-situacao').textContent = livre ? 'Livre' : 'Agendado';
+                    document.getElementById('detalhe-paciente').textContent = p.paciente || '';
+
+                    // Mostra só os botões que valem para o horário (os que o perfil não pode usar nem existem na página)
+                    document.querySelectorAll('.detalhe-livre').forEach(el => el.classList.toggle('d-none', !livre));
+                    document.querySelectorAll('.detalhe-agendado').forEach(el => el.classList.toggle('d-none', livre));
+
+                    const agendar = document.getElementById('botao-agendar');
+                    if (agendar) agendar.href = '/agendamentos/form/' + e.id;
+                    const excluir = document.getElementById('form-excluir');
+                    if (excluir) excluir.action = '/agenda/remove/' + e.id;
+
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('detalhes')).show();
+                }
+            });
+            calendario.render();
+        });
+    </script>
 </main>
 </body>
 </html>

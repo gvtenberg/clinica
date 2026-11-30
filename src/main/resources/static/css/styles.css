@@ -213,10 +213,30 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     box-shadow: none;
 }
 
-/* ===== Calendário da agenda ===== */
-.calendario { table-layout: fixed; min-width: 560px; }
-.calendario th { text-align: center; }
-.calendario td { height: 80px; vertical-align: top; }
-.calendario td.fora-do-mes { background-color: #f3f5f5; }
-.calendario td.hoje .numero-dia { font-weight: bold; color: #0f5c56; }
-.calendario td.dia-escolhido { background-color: #e3f1ef; }
+/* ===== Calendário da agenda (FullCalendar), com as cores do sistema no lugar do azul da biblioteca ===== */
+#calendario {
+    --fc-button-bg-color: #0f5c56;
+    --fc-button-border-color: #0f5c56;
+    --fc-button-hover-bg-color: #0b433f;
+    --fc-button-hover-border-color: #0b433f;
+    --fc-button-active-bg-color: #0b433f;
+    --fc-button-active-border-color: #0b433f;
+    --fc-today-bg-color: #e3f1ef;
+    --fc-event-bg-color: #0f5c56;
+    --fc-event-border-color: #0f5c56;
+}
+#calendario .fc-event { cursor: pointer; }
+#calendario .fc-toolbar-title { font-size: 1.25rem; }
+#calendario .fc-toolbar-title::first-letter { text-transform: uppercase; } /* "Novembro de 2026" */
+#calendario a { color: inherit; text-decoration: none; } /* Sem o sublinhado dos links nos dias da semana */
+
+/* Quadradinhos da legenda */
+.legenda .cor-livre, .legenda .cor-agendado {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    vertical-align: middle;
+}
+.legenda .cor-livre { background-color: #0f5c56; }
+.legenda .cor-agendado { background-color: #8a939b; }

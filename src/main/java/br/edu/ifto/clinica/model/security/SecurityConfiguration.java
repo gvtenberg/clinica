@@ -43,8 +43,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/agendamentos/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                         .requestMatchers("/agendamentos/**").hasAnyRole("PACIENTE", "SECRETARIO", "ADMIN")
 
-                        // Todos os perfis veem os horários livres, mas somente médico, secretário e admin cadastram e excluem
-                        .requestMatchers("/agenda/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
+                        // Todos os perfis veem os horários livres (a tela e os eventos em JSON do calendário),
+                        // mas somente médico, secretário e admin geram e excluem
+                        .requestMatchers("/agenda/list", "/agenda/eventos").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
                         .requestMatchers("/agenda/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
 
                         // A chegada é registrada pelo médico (nos seus horários), pelo secretário e pelo administrador
