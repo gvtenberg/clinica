@@ -58,6 +58,7 @@ INSERT INTO secretario (id, nome, cpf, email, telefone, data_nascimento, id_usua
 -- O horário 5 é de ontem e serve para conferir que horários passados não aparecem na lista
 -- Os horários 8 a 17 são das 10 consultas antigas. O 18 e o 19 são de hoje, para testar o Registrar chegada
 -- O 20 é de hoje à meia-noite (já começou), para testar o Faltou. O 21 é de ontem, de uma falta já registrada
+-- O 22 é livre e tem a mesma data e hora do horário 6 (já agendado para a Ana), para testar "Este paciente já tem um agendamento nesta data e hora"
 INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALUES
     (1, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:00:00', 250.00, 30, 'DISPONIVEL'),
     (2, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:30:00', 250.00, 30, 'DISPONIVEL'),
@@ -79,7 +80,8 @@ INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALU
     (18, 7, CURRENT_DATE, '23:00:00', 250.00, 30, 'AGENDADO'),
     (19, 8, CURRENT_DATE, '23:00:00', 300.00, 40, 'AGENDADO'),
     (20, 7, CURRENT_DATE, '00:00:00', 250.00, 30, 'AGENDADO'),
-    (21, 8, DATEADD('DAY', -1, CURRENT_DATE), '09:00:00', 300.00, 40, 'AGENDADO');
+    (21, 8, DATEADD('DAY', -1, CURRENT_DATE), '09:00:00', 300.00, 40, 'AGENDADO'),
+    (22, 9, DATEADD('DAY', 4, CURRENT_DATE), '10:00:00', 280.00, 30, 'DISPONIVEL');
 
 -- Agendamentos: id, horário, paciente, situação, confirmado, motivo do cancelamento
 -- O agendamento 3 foi cancelado e o horário 3 voltou a ficar livre, mas esse horário não pode ser excluído porque tem histórico
@@ -119,7 +121,7 @@ INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
 
 ALTER SEQUENCE pessoa_seq RESTART WITH 12;
 ALTER TABLE consulta ALTER COLUMN id RESTART WITH 11;
-ALTER TABLE agenda ALTER COLUMN id RESTART WITH 22;
+ALTER TABLE agenda ALTER COLUMN id RESTART WITH 23;
 ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 18;
 ALTER TABLE perfil ALTER COLUMN id RESTART WITH 5;
 ALTER TABLE usuario ALTER COLUMN id RESTART WITH 13;
