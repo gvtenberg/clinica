@@ -68,7 +68,8 @@
                 <tr th:each="ag : ${agendamentos}">
                     <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
                     <td th:text="${ag.agenda.medico.nome}"></td>
-                    <td th:text="${ag.paciente.nome}"></td>
+                    <!--/* O nome abre os dados e as consultas do paciente */-->
+                    <td><a th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a></td>
                     <td th:text="${ag.situacao}"></td>
                     <td>
                         <form th:action="@{/consultas/chegada/{id}(id=${ag.id})}" method="post" th:if="${ag.situacao.name() == 'AGENDADO'}">

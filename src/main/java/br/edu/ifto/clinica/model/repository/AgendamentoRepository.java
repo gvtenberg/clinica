@@ -57,4 +57,10 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
      * "GreaterThanEqual" quer dizer "maior ou igual a"
      */
     List<Agendamento> findByPacienteIdAndSituacaoAndAgendaDataGreaterThanEqualOrderByAgendaDataAscAgendaHorarioAsc(Long idPaciente, Agendamento.Situacao situacao, LocalDate data);
+
+    /**
+     * Busca pelo nome do método. Retorna true quando o paciente tem pelo menos um agendamento nos horários do médico.
+     * Serve para o médico abrir só a página dos seus pacientes
+     */
+    boolean existsByPacienteIdAndAgendaMedicoId(Long idPaciente, Long idMedico);
 }

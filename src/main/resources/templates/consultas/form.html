@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!--/* Edição da observação de uma consulta (ConsultaController) */-->
-<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+<!--/* Dados de uma consulta (ConsultaController). O médico, o secretário e o administrador alteram a observação; o paciente só vê */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.w3.org/1999/xhtml">
 
-<head th:replace="~{fragments/head :: head('Editar consulta')}"></head>
+<head th:replace="~{fragments/head :: head('Consulta')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Editar consulta</h1>
+    <h1>Consulta</h1>
 
     <!--/* Paciente, médico, data e valor vêm do agendamento e são apenas exibidos. Só a observação é enviada */-->
     <dl class="row">
@@ -18,9 +18,13 @@
         <dd class="col-sm-10" th:text="|${consulta.dataFormatada} às ${#temporals.format(consulta.data, 'HH:mm')}|"></dd>
         <dt class="col-sm-2">Valor (R$)</dt>
         <dd class="col-sm-10" th:text="${#numbers.formatDecimal(consulta.valor, 1, 'POINT', 2, 'COMMA')}"></dd>
+        <th:block sec:authorize="hasRole('PACIENTE')">
+            <dt class="col-sm-2">Observação</dt>
+            <dd class="col-sm-10" th:text="${consulta.observacao ?: '-'}"></dd>
+        </th:block>
     </dl>
 
-    <form th:action="@{/consultas/update}" th:object="${consulta}" method="post">
+    <form th:action="@{/consultas/update}" th:object="${consulta}" method="post" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
         <input type="hidden" th:field="*{id}">
 
         <div class="mb-3">
@@ -28,11 +32,14 @@
             <input class="form-control" id="observacao" type="text" th:field="*{observacao}" placeholder="Observação">
         </div>
 
-        <div class="d-flex flex-wrap gap-3">
-            <button class="btn btn-primary" type="submit">Salvar alterações</button>
-            <a class="btn btn-outline-secondary" th:href="@{/consultas/list}">Voltar</a>
-        </div>
+        <button class="btn btn-primary" type="submit">Salvar alterações</button>
     </form>
+
+    <!--/* O paciente e o médico voltam para as suas consultas; o secretário e o administrador, para a lista de todas */-->
+    <div class="mt-3">
+        <a class="btn btn-outline-secondary" sec:authorize="hasAnyRole('PACIENTE', 'MEDICO')" th:href="@{/consultas/minhas}">Voltar</a>
+        <a class="btn btn-outline-secondary" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" th:href="@{/consultas/list}">Voltar</a>
+    </div>
 </main>
 </body>
 </html>

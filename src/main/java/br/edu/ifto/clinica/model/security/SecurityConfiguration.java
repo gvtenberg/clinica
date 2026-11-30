@@ -51,6 +51,15 @@ public class SecurityConfiguration {
                         // A chegada é registrada pelo médico (nos seus horários), pelo secretário e pelo administrador
                         .requestMatchers("/consultas/chegada/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
 
+                        // A consulta é aberta por todos os perfis (o paciente e o médico só as suas, conferido no ConsultaController).
+                        // A observação é escrita pelo médico (nas suas), pelo secretário e pelo administrador
+                        .requestMatchers("/consultas/edit/**").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
+                        .requestMatchers("/consultas/update").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+
+                        // O médico também abre a página de um paciente (dados e todas as consultas, inclusive com outros médicos),
+                        // mas só dos seus pacientes, conferido no ConsultaController
+                        .requestMatchers("/consultas/paciente/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+
                         // Somente o administrador exclui consultas
                         .requestMatchers("/consultas/remove/**").hasRole("ADMIN")
 

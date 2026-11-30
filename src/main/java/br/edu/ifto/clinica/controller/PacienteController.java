@@ -12,7 +12,6 @@ import br.edu.ifto.clinica.model.validation.Cadastro;
 import br.edu.ifto.clinica.model.validation.Edicao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;

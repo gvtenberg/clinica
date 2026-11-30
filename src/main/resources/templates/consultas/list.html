@@ -41,6 +41,15 @@
                     </div>
                 </td>
             </tr>
+
+            <!--/* Totais: #lists.size conta as consultas, e consultas.![valor] monta a lista dos valores que o #aggregates.sum soma */-->
+            <tfoot>
+            <tr class="fw-bold">
+                <td colspan="4" th:text="|Total: ${#lists.size(consultas)} consulta(s)|"></td>
+                <td class="numero" th:text="${#numbers.formatDecimal(#aggregates.sum(consultas.![valor]), 1, 'POINT', 2, 'COMMA')}"></td>
+                <td></td>
+            </tr>
+            </tfoot>
         </table>
     </div>
     <p th:if="${#lists.isEmpty(consultas)}">

@@ -10,7 +10,6 @@ import br.edu.ifto.clinica.model.repository.PessoaFisicaRepository;
 import br.edu.ifto.clinica.model.repository.UsuarioRepository;
 import br.edu.ifto.clinica.model.validation.Cadastro;
 import br.edu.ifto.clinica.model.validation.Edicao;
-import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;

@@ -32,7 +32,12 @@
                     <td th:text="${ag.agenda.dataFormatada}"></td>
                     <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
                     <td th:text="${ag.agenda.medico.nome}"></td>
-                    <td th:text="${ag.paciente.nome}"></td>
+                    <td>
+                        <!--/* Para a equipe, o nome abre a página do paciente. O paciente vê só o nome (é ele mesmo) */-->
+                        <a sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
+                           th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a>
+                        <th:block sec:authorize="hasRole('PACIENTE')" th:text="${ag.paciente.nome}"></th:block>
+                    </td>
                     <td>
                         <th:block th:text="${ag.situacao}"></th:block>
                         <div class="small" th:if="${ag.motivoCancelamento != null}" th:text="|Motivo: ${ag.motivoCancelamento}|"></div>
@@ -54,6 +59,10 @@
                                 <a class="btn btn-sm btn-outline-excluir" th:href="@{/agendamentos/cancelar/{id}(id=${ag.id})}">Cancelar</a>
                             </th:block>
                         </div>
+
+                        <!--/* Agendamento REALIZADO: abre a consulta criada na chegada (o paciente só vê; a equipe também edita a observação) */-->
+                        <a class="btn btn-sm btn-outline-consultas" th:if="${ag.consulta != null}"
+                           th:href="@{/consultas/edit/{id}(id=${ag.consulta.id})}">Ver consulta</a>
                     </td>
                 </tr>
             </table>

@@ -96,14 +96,21 @@ public class ConsultaController {
     }
 
     /**
-     * Abre o formulário de edição, que mostra os dados da consulta e permite alterar apenas a observação
+     * Abre a consulta. O médico, o secretário e o administrador podem alterar a observação,
+     * e o paciente só vê os dados (o form.html esconde o campo com sec:authorize)
      */
     @GetMapping("/edit/{id}")
-    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+    public ModelAndView edit(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Consulta consulta = consultaRepository.findById(id).orElse(null);
+        String erro = verificaAcesso(consulta, usuarioLogado);
 
-        if(consulta == null) {
-            attributes.addFlashAttribute("erro", "Consulta não encontrada");
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+
+            // Paciente e médico voltam para a tela de minhas consultas
+            if(pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null || medicoRepository.findByLogin(usuarioLogado.getUsername()) != null)
+                return new ModelAndView("redirect:/consultas/minhas");
+
             return new ModelAndView("redirect:/consultas/list");
         }
 
@@ -113,20 +120,39 @@ public class ConsultaController {
 
     /**
      * Grava apenas a observação. A consulta completa é buscada no banco, de modo que o valor e
-     * o agendamento não mudam, mesmo que o formulário seja alterado pelo F12
+     * o agendamento não mudam, mesmo que o formulário seja alterado pelo F12.
+     * O médico só altera as suas consultas (verificaAcesso), e o paciente não chega aqui (SecurityConfiguration)
      */
     @PostMapping("/update")
-    public ModelAndView update(Consulta dados, RedirectAttributes attributes) {
-        Consulta consulta = consultaRepository.findById(dados.getId()).orElse(null);
+    public ModelAndView update(Consulta dados, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        // Sem id (formulário alterado pelo F12, por exemplo), o findById daria erro 500. Com null, o verificaAcesso mostra a mensagem
+        Consulta consulta;
 
-        if(consulta == null) {
-            attributes.addFlashAttribute("erro", "Consulta não encontrada");
+        if(dados.getId() == null)
+            consulta = null;
+        else
+            consulta = consultaRepository.findById(dados.getId()).orElse(null);
+
+        String erro = verificaAcesso(consulta, usuarioLogado);
+
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+
+            // Paciente e médico voltam para a tela de minhas consultas
+            if(pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null || medicoRepository.findByLogin(usuarioLogado.getUsername()) != null)
+                return new ModelAndView("redirect:/consultas/minhas");
+
             return new ModelAndView("redirect:/consultas/list");
         }
 
         consulta.setObservacao(dados.getObservacao());
         consultaRepository.save(consulta);
         attributes.addFlashAttribute("sucesso", "Consulta do(a) Paciente '" + consulta.getPaciente().getNome() + "' atualizada com sucesso");
+
+        // Paciente e médico voltam para a tela de minhas consultas
+        if(pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null || medicoRepository.findByLogin(usuarioLogado.getUsername()) != null)
+            return new ModelAndView("redirect:/consultas/minhas");
+
         return new ModelAndView("redirect:/consultas/list");
     }
 
@@ -154,14 +180,31 @@ public class ConsultaController {
     }
 
     /**
-     * Exibe todas as consultas de um paciente, atendendo ao requisito de visualizar as consultas
-     * de um paciente. O paciente é extraído do Optional retornado pelo repositório e enviado à view,
-     * para que os seus dados apareçam no cabeçalho da página
+     * Exibe os dados de um paciente e todas as suas consultas, atendendo ao requisito de visualizar as consultas
+     * de um paciente. O médico também abre esta página, para ver o que o paciente já fez (inclusive com outros médicos),
+     * mas só dos seus pacientes, ou seja, de quem tem pelo menos um agendamento nos seus horários
      */
     @GetMapping("/paciente/{id}")
-    public ModelAndView consultaPaciente(@PathVariable("id") Long id, ModelMap model) {
+    public ModelAndView consultaPaciente(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+        Paciente paciente = pacienteRepository.findById(id).orElse(null);
+        Medico medico = medicoRepository.findByLogin(usuarioLogado.getUsername()); // null quando não é um médico
+
+        if(paciente == null) { // ID que não existe
+            attributes.addFlashAttribute("erro", "Paciente não encontrado");
+
+            if(medico != null)
+                return new ModelAndView("redirect:/consultas/minhas"); // O médico volta para a tela de minhas consultas
+
+            return new ModelAndView("redirect:/consultas/list");
+        }
+
+        if(medico != null && !agendamentoRepository.existsByPacienteIdAndAgendaMedicoId(id, medico.getId())) {
+            attributes.addFlashAttribute("erro", "Você só pode ver os dados dos seus pacientes");
+            return new ModelAndView("redirect:/consultas/minhas");
+        }
+
         model.addAttribute("consultas", pacienteRepository.findConsultasById(id));
-        model.addAttribute("paciente", pacienteRepository.findById(id).orElseThrow()); // Para a view mostrar os dados do paciente
+        model.addAttribute("paciente", paciente); // Para a view mostrar os dados do paciente
         return new ModelAndView("consultas/detalhes", model);
     }
 
@@ -171,9 +214,16 @@ public class ConsultaController {
      * para que os seus dados apareçam no cabeçalho da página
      */
     @GetMapping("/medico/{id}")
-    public ModelAndView consultaMedico(@PathVariable("id") Long id, ModelMap model) {
+    public ModelAndView consultaMedico(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+        Medico medico = medicoRepository.findById(id).orElse(null);
+
+        if(medico == null) { // ID que não existe
+            attributes.addFlashAttribute("erro", "Médico não encontrado");
+            return new ModelAndView("redirect:/consultas/list");
+        }
+
         model.addAttribute("consultas", medicoRepository.findConsultasById(id));
-        model.addAttribute("medico", medicoRepository.findById(id).orElseThrow()); // Para a view mostrar os dados do médico
+        model.addAttribute("medico", medico); // Para a view mostrar os dados do médico
         return new ModelAndView("consultas/detalhes", model);
     }
 
@@ -182,10 +232,11 @@ public class ConsultaController {
      * pelo Spring Security (@AuthenticationPrincipal)
      */
     @GetMapping("/minhas")
-    public ModelAndView minhasConsultas(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+    public ModelAndView minhasConsultas(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Paciente paciente = pacienteRepository.findByLogin(usuarioLogado.getUsername());
+
         if (paciente != null) {
-            return consultaPaciente(paciente.getId(), model);
+            return consultaPaciente(paciente.getId(), usuarioLogado, model, attributes);
         }
 
         Medico medico = medicoRepository.findByLogin(usuarioLogado.getUsername());
@@ -193,6 +244,25 @@ public class ConsultaController {
             throw new IllegalArgumentException("Nenhuma pessoa vinculada a este usuário");
         }
 
-        return consultaMedico(medico.getId(), model);
+        return consultaMedico(medico.getId(), model, attributes);
+    }
+
+    /**
+     * Confere se o usuário logado pode abrir a consulta: o paciente e o médico só as suas,
+     * o secretário e o administrador, todas. Retorna a mensagem de erro, ou null quando o acesso é permitido
+     */
+    private String verificaAcesso(Consulta consulta, UserDetails usuarioLogado) {
+        if(consulta == null)
+            return "Consulta não encontrada";
+
+        Paciente paciente = pacienteRepository.findByLogin(usuarioLogado.getUsername());
+        if(paciente != null && !paciente.getId().equals(consulta.getPaciente().getId()))
+            return "Você só pode ver as suas consultas";
+
+        Medico medico = medicoRepository.findByLogin(usuarioLogado.getUsername());
+        if(medico != null && !medico.getId().equals(consulta.getMedico().getId()))
+            return "Você só pode ver as consultas dos seus horários";
+
+        return null;
     }
 }

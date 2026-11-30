@@ -4,8 +4,6 @@ import br.edu.ifto.clinica.model.entity.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
-
 /**
  * Interface de repositório responsável pelas operações de acesso aos dados da entidade Usuario.
  * Ao estender JpaRepository, o Spring Data JPA cria automaticamente a implementação concreta
