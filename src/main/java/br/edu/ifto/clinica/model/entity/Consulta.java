@@ -51,7 +51,7 @@ public class Consulta implements Serializable {
      * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      */
     public String dados(){
-        return getPaciente().getNome() + " | " + getData().toString() + " | Dr(a) " + getMedico().getNome() + " | R$ " +  valor + " | Obs.: " + observacao;
+        return getPaciente().getNome() + " | " + getData().toString() + " | Dr.(a) " + getMedico().getNome() + " | R$ " +  valor + " | Obs.: " + observacao;
     }
 
     /**

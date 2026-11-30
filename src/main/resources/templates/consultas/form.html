@@ -15,7 +15,7 @@
         <dt class="col-sm-2">Paciente</dt>
         <dd class="col-sm-10" th:text="${consulta.paciente.nome}"></dd>
         <dt class="col-sm-2">Médico</dt>
-        <dd class="col-sm-10" th:text="${consulta.medico.nome}"></dd>
+        <dd class="col-sm-10" th:text="|Dr.(a) ${consulta.medico.nome}|"></dd>
         <dt class="col-sm-2">Data e hora</dt>
         <dd class="col-sm-10" th:text="|${consulta.dataFormatada} às ${#temporals.format(consulta.data, 'HH:mm')}|"></dd>
         <dt class="col-sm-2">Valor (R$)</dt>

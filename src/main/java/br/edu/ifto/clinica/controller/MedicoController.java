@@ -101,7 +101,7 @@ public class MedicoController {
 
         criarConta(medico);
         medicoRepository.save(medico);
-        attributes.addFlashAttribute("sucesso", "Médico(a) '" + medico.getNome() + "' cadastrado(a) com sucesso!");
+        attributes.addFlashAttribute("sucesso", "Dr.(a) '" + medico.getNome() + "' cadastrado(a) com sucesso!");
         return new ModelAndView("redirect:/medicos/list");
     }
 
@@ -127,7 +127,7 @@ public class MedicoController {
 
         atualizarConta(medico);
         medicoRepository.save(medico);
-        attributes.addFlashAttribute("sucesso", "Dados do(a) Médico(a) '" + medico.getNome() + "' atualizados com sucesso");
+        attributes.addFlashAttribute("sucesso", "Dados do(a) Dr.(a) '" + medico.getNome() + "' atualizados com sucesso");
         return new ModelAndView("redirect:/medicos/list");
     }
 
@@ -148,9 +148,9 @@ public class MedicoController {
 
         Medico medico = medicoOptional.get();
         if(!medico.getConsultas().isEmpty()){
-            attributes.addFlashAttribute("erro", "Médico(a) '" + medico.getNome() + "' possui consultas e não pode ser excluído(a)");
+            attributes.addFlashAttribute("erro", "Dr.(a) '" + medico.getNome() + "' possui consultas e não pode ser excluído(a)");
         } else if (!medico.getAgendas().isEmpty()) {
-            attributes.addFlashAttribute("erro", "Médico(a) " + medico.getNome() + " possui horários na agenda e não pode ser excluído(a)");
+            attributes.addFlashAttribute("erro", "Dr.(a) " + medico.getNome() + " possui horários na agenda e não pode ser excluído(a)");
         } else {
             medicoRepository.deleteById(id);
             attributes.addFlashAttribute("sucesso", "Médico(a) com id = " + id + " removido(a) com sucesso");

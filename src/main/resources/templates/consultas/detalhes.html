@@ -6,7 +6,7 @@
 
 <body>
 <main class="container-md">
-    <h1 th:text="${paciente == null ? 'Consultas do(a) médico(a) ' + medico.nome : 'Consultas do(a) paciente ' + paciente.nome}"></h1>
+    <h1 th:text="${paciente == null ? 'Consultas do(a) Dr.(a) ' + medico.nome : 'Consultas do(a) paciente ' + paciente.nome}"></h1>
 
     <!--/* Mensagens de sucesso e erro, por exemplo ao salvar a observação de uma consulta */-->
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
@@ -54,7 +54,7 @@
                 <td>
                     <!--/* Na página de um médico (só a equipe a vê), o nome do paciente abre a página dele */-->
                     <a th:if="${paciente == null}" th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a>
-                    <th:block th:unless="${paciente == null}" th:text="${ag.agenda.medico.nome}"></th:block>
+                    <th:block th:unless="${paciente == null}" th:text="|Dr.(a) ${ag.agenda.medico.nome}|"></th:block>
                 </td>
                 <td th:if="${paciente != null}">
                     <th:block th:text="${ag.situacao}"></th:block>

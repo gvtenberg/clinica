@@ -47,6 +47,13 @@ document.addEventListener('DOMContentLoaded', function () {
         // Duas fontes de eventos: os horários (JSON do AgendaController) e os feriados (função acima)
         eventSources: ['/agenda/eventos?' + filtros.toString(), feriadosDoPeriodo],
 
+        // Chamado sempre que o período da tela muda (setas, "hoje", troca de visão): guarda o primeiro dia
+        // do período no campo escondido do filtro, no formato 2027-01-01 que o AgendaController lê
+        datesSet: function (info) {
+            const campo = document.getElementById('filtro-data');
+            if (campo) campo.value = calendario.formatIso(info.view.currentStart, true);
+        },
+
         // Clique em um horário: preenche e abre a janela de detalhes
         eventClick: function (info) {
             const e = info.event;

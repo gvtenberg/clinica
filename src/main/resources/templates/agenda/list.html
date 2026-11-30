@@ -27,12 +27,14 @@
             <label class="form-label" for="medico">Médico:</label>
             <select class="form-select" id="medico" name="medico">
                 <option value="">Todos</option>
-                <option th:each="m : ${medicos}" th:value="${m.id}" th:text="${m.nome}" th:selected="${m.id == medico}"></option>
+                <option th:each="m : ${medicos}" th:value="${m.id}" th:text="|Dr.(a) ${m.nome}|" th:selected="${m.id == medico}"></option>
             </select>
         </div>
         <div class="col-sm-2">
             <button type="submit" class="btn btn-primary w-100">Filtrar</button>
         </div>
+        <!--/* Mês que está na tela: o agenda-calendario.js preenche ao trocar de mês, e o filtro volta para ele */-->
+        <input type="hidden" id="filtro-data" name="data">
     </form>
 
     <!--/* Legenda das cores. A equipe vê também os horários agendados */-->

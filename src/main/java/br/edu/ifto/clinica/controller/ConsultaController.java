@@ -63,7 +63,12 @@ public class ConsultaController {
      * (o Spring Security exige o token CSRF)
      */
     @PostMapping("/chegada/{id}")
-    public ModelAndView chegada(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+    public ModelAndView chegada(@PathVariable("id") Long id, @RequestHeader(value = "Referer", required = false) String referer,
+                                @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+
+        // Volta para a página de onde veio o clique: lista de agendamentos ou home
+        String destino = (referer != null && referer.contains("/agendamentos")) ? "redirect:/agendamentos/list" : "redirect:/";
+
         Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
         String erro = null;
 
@@ -81,7 +86,7 @@ public class ConsultaController {
 
         if(erro != null) {
             attributes.addFlashAttribute("erro", erro);
-            return new ModelAndView("redirect:/agendamentos/list");
+            return new ModelAndView(destino);
         }
 
         Consulta consulta = new Consulta();
@@ -92,7 +97,7 @@ public class ConsultaController {
         consultaRepository.save(consulta);
         agendamentoRepository.save(agendamento);
         attributes.addFlashAttribute("sucesso", "Chegada de " + agendamento.getPaciente().getNome() + " registrada. A consulta foi criada");
-        return new ModelAndView("redirect:/agendamentos/list");
+        return new ModelAndView(destino);
     }
 
     /**

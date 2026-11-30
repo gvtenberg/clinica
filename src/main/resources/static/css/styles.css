@@ -250,3 +250,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
    A transparência fica só na cor (rgba no agenda/list.html), e o nome aparece escuro sobre o laranja claro */
 .fc .fc-bg-event { opacity: 1; }
 .fc .fc-bg-event .fc-event-title { color: #5c3a00; font-style: normal; }
+/* Na visão de mês o número do dia fica no canto direito; a margem à direita reserva esse espaço,
+   assim o nome do feriado não passa por cima do número (nomes longos quebram em mais linhas) */
+.fc .fc-daygrid-day .fc-bg-event .fc-event-title { margin-right: 2.5em; }

@@ -10,18 +10,6 @@
 
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
-    <!--/* Atalhos de acordo com o perfil. Só chega aqui quem já fez login */-->
-    <div class="d-flex flex-wrap gap-3 mb-4">
-        <a class="btn btn-primary" th:href="@{/agenda/list}">Horários</a>
-        <a class="btn btn-primary" th:href="@{/agendamentos/list}">Agendamentos</a>
-        <a sec:authorize="hasAnyRole('PACIENTE','MEDICO')" class="btn btn-primary"
-           th:href="@{/consultas/minhas}">Minhas consultas</a>
-        <a sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" class="btn btn-primary" th:href="@{/consultas/list}">Consultas</a>
-        <a sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" class="btn btn-primary" th:href="@{/pacientes/list}">Pacientes</a>
-        <a sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" class="btn btn-primary" th:href="@{/medicos/list}">Médicos</a>
-        <a sec:authorize="hasRole('ADMIN')" class="btn btn-primary" th:href="@{/secretarios/list}">Secretários</a>
-    </div>
-
     <!--/* Próximos agendamentos do paciente (o HomeController já busca só os dele) */-->
     <section sec:authorize="hasRole('PACIENTE')">
         <h2 class="h4">Seus próximos agendamentos</h2>
@@ -39,7 +27,7 @@
                 <tr th:each="ag : ${agendamentos}" th:classappend="${!ag.confirmado} ? 'table-warning'">
                     <td th:text="${ag.agenda.dataFormatada}"></td>
                     <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
-                    <td th:text="${ag.agenda.medico.nome}"></td>
+                    <td th:text="|Dr.(a) ${ag.agenda.medico.nome}|"></td>
                     <td th:text="${ag.confirmado} ? 'Sim' : 'Não'"></td>
                 </tr>
             </table>
@@ -70,7 +58,7 @@
 
                     <!--/* Para o secretário e o admin, o nome do médico abre as consultas dele. O médico não vê esta coluna */-->
                     <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
-                        <a th:href="@{/consultas/medico/{id}(id=${ag.agenda.medico.id})}" th:text="${ag.agenda.medico.nome}"></a>
+                        <a th:href="@{/consultas/medico/{id}(id=${ag.agenda.medico.id})}" th:text="|Dr.(a) ${ag.agenda.medico.nome}|"></a>
                     </td>
 
                     <td>

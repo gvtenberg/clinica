@@ -83,7 +83,7 @@ public class Medico extends PessoaFisica implements Serializable {
      * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      */
     public String dados(){
-        return getNome() + " - CRM: " + crm;
+        return "Dr.(a) " + getNome() + " - CRM: " + crm;
     }
 
     /**
@@ -94,7 +94,7 @@ public class Medico extends PessoaFisica implements Serializable {
     public String consultas(){
         List<Consulta> consultas = getConsultas();
         if(consultas.isEmpty())
-            return "O médico " + getNome() + " não possui consultas cadastradas";
+            return "Dr.(a) " + getNome() + " não possui consultas cadastradas";
 
         StringBuilder sb = new StringBuilder();
         for(Consulta c : consultas)

@@ -121,7 +121,7 @@ public class AgendaController {
 
         List<Map<String, Object>> eventos = new ArrayList<>();
         for(Agenda a : agendaRepository.findLivresDoPeriodo(Agenda.Situacao.DISPONIVEL, medico, especialidade, inicio, fim, LocalDate.now(), LocalTime.now()))
-            eventos.add(evento(a, a.getMedico().getNome(), "#0f5c56"));
+            eventos.add(evento(a, "Dr.(a) " + a.getMedico().getNome(), "#0f5c56"));
 
         if(equipe){
             for(Agenda a : agendaRepository.findDoPeriodo(Agenda.Situacao.AGENDADO, medico, especialidade, inicio, fim)){
@@ -151,7 +151,7 @@ public class AgendaController {
         evento.put("start", LocalDateTime.of(agenda.getData(), agenda.getHorario()).toString()); // gera o formato 2026-11-29T018:00
         evento.put("end", LocalDateTime.of(agenda.getData(), agenda.getHorario()).plusMinutes(agenda.getDuracao()).toString());
         evento.put("color", cor);
-        evento.put("medico", agenda.getMedico().getNome());
+        evento.put("medico", "Dr.(a) " + agenda.getMedico().getNome());
         evento.put("especialidade", agenda.getMedico().getEspecialidade().getDescricao());
         evento.put("valor", agenda.getValor());
         evento.put("situacao", agenda.getSituacao().toString());
@@ -250,7 +250,7 @@ public class AgendaController {
             return new ModelAndView("agenda/form", model);
         }
 
-        String mensagem = criados + " horário(s) criado(s) para o(a) médico(a) " + m.getNome();
+        String mensagem = criados + " horário(s) criado(s) para o(a) Dr.(a) " + m.getNome();
         if((repetidos + passados) > 0)
             mensagem += " (pulados: " + repetidos + " que já existiam e " + passados + " no passado)";
 

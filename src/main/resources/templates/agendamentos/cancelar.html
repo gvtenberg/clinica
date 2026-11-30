@@ -12,7 +12,7 @@
 
     <p>
         <strong th:text="${agendamento.paciente.nome}"></strong> com
-        <strong th:text="${agendamento.agenda.medico.nome}"></strong> em
+        <strong th:text="|Dr.(a) ${agendamento.agenda.medico.nome}|"></strong> em
         <strong th:text="|${agendamento.agenda.dataFormatada} às ${#temporals.format(agendamento.agenda.horario, 'HH:mm')}|"></strong>
     </p>
 

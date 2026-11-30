@@ -219,29 +219,34 @@ public class AgendamentoController {
      * O horário continua ocupado (não volta a ficar livre), porque já passou
      */
     @PostMapping("/faltou/{id}")
-    public ModelAndView faltou(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+    public ModelAndView faltou(@PathVariable("id") Long id, @RequestHeader(value = "Referer", required = false) String referer,
+                               @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+
+        // Volta para a página de onde veio o clique: lista de agendamentos ou home
+        String destino = (referer != null && referer.contains("/agendamentos")) ? "redirect:/agendamentos/list" : "redirect:/";
+
         Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
 
         if(agendamento == null || agendamento.getSituacao() != Agendamento.Situacao.AGENDADO) {
             attributes.addFlashAttribute("erro", "Só é possível marcar falta em agendamentos com a situação AGENDADO");
-            return new ModelAndView("redirect:/agendamentos/list");
+            return new ModelAndView(destino);
         }
 
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
         if(medicoLogado != null && !medicoLogado.getId().equals(agendamento.getAgenda().getMedico().getId())) {
             attributes.addFlashAttribute("erro", "Você só pode marcar falta nos seus horários");
-            return new ModelAndView("redirect:/agendamentos/list");
+            return new ModelAndView(destino);
         }
 
         if(!agendamento.isJaComecou()) {
             attributes.addFlashAttribute("erro", "A falta só pode ser marcada depois do horário da consulta");
-            return new ModelAndView("redirect:/agendamentos/list");
+            return new ModelAndView(destino);
         }
 
         agendamento.setSituacao(Agendamento.Situacao.FALTOU);
         agendamentoRepository.save(agendamento);
         attributes.addFlashAttribute("sucesso", "Falta de " + agendamento.getPaciente().getNome() + " registrada");
-        return new ModelAndView("redirect:/agendamentos/list");
+        return new ModelAndView(destino);
     }
 
     /**

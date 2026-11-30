@@ -30,7 +30,7 @@
             </tr>
             </thead>
             <tr th:each="m : ${medicos}">
-                <td th:text="${m.nome}"></td>
+                <td th:text="|Dr.(a) ${m.nome}|"></td>
                 <td th:text="${m.cpf}" class="text-nowrap"></td>
                 <td th:text="${m.crm}" class="text-nowrap"></td>
                 <td th:text="${m.especialidade.descricao}"></td>
@@ -44,7 +44,7 @@
                         <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-editar" th:href="@{/medicos/edit/{id}(id=${m.id})}">Editar</a>
                         <form th:action="@{/medicos/remove/{id}(id=${m.id})}" method="post" sec:authorize="hasRole('ADMIN')">
                             <button type="submit" class="btn btn-sm btn-outline-excluir"
-                                    th:data-confirmar="|Excluir o(a) médico(a) ${m.nome}?|">Excluir</button>
+                                    th:data-confirmar="|Excluir o(a) Dr.(a) ${m.nome}?|">Excluir</button>
                         </form>
                         <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/medico/{id}(id=${m.id})}">Consultas</a>
                     </div>

@@ -31,7 +31,7 @@
                     th:classappend="${aberto and !ag.confirmado} ? 'table-warning'">
                     <td th:text="${ag.agenda.dataFormatada}"></td>
                     <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
-                    <td th:text="${ag.agenda.medico.nome}"></td>
+                    <td th:text="|Dr.(a) ${ag.agenda.medico.nome}|"></td>
                     <td>
                         <!--/* Para a equipe, o nome abre a página do paciente. O paciente vê só o nome (é ele mesmo) */-->
                         <a sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
