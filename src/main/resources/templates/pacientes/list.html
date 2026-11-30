@@ -22,6 +22,7 @@
                 <th>CPF</th>
                 <th>E-mail</th>
                 <th>Telefone</th>
+                <th>Faltas</th>
                 <th>Ações</th>
             </tr>
             </thead>
@@ -30,6 +31,7 @@
                 <td th:text="${p.cpf}" class="text-nowrap"></td>
                 <td th:text="${p.email}"></td>
                 <td th:text="${p.telefone}" class="text-nowrap"></td>
+                <td th:text="${p.faltas}" class="numero"></td> <!--/* Paciente.getFaltas() */-->
                 <td>
                     <div class="d-flex align-items-start gap-2">
                         <a class="btn btn-sm btn-outline-editar" th:href="|/pacientes/edit/${p.id}|">Editar</a>

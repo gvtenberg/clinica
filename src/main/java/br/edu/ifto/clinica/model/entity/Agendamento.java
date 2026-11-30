@@ -18,10 +18,11 @@ public class Agendamento implements Serializable {
 
     /**
      * Situações possíveis de um agendamento (mesmo padrão do Agenda.Situacao).
-     * REALIZADO significa que a chegada do paciente foi registrada e a consulta foi criada
+     * REALIZADO significa que a chegada do paciente foi registrada e a consulta foi criada.
+     * FALTOU significa que o paciente não veio. O horário continua ocupado, porque já passou
      */
     public enum Situacao {
-        AGENDADO, REALIZADO, CANCELADO
+        AGENDADO, REALIZADO, CANCELADO, FALTOU
     }
 
     /**
@@ -86,6 +87,13 @@ public class Agendamento implements Serializable {
      */
     public boolean isHoje() {
         return agenda.getData().equals(LocalDate.now());
+    }
+
+    /**
+     * @return true se o horário já começou. A falta só pode ser marcada depois disso
+     */
+    public boolean isJaComecou() {
+        return LocalDateTime.of(agenda.getData(), agenda.getHorario()).isBefore(LocalDateTime.now());
     }
 
     public Long getId() {

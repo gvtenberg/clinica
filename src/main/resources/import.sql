@@ -57,6 +57,7 @@ INSERT INTO secretario (id, nome, cpf, email, telefone, data_nascimento, id_usua
 -- Horários da agenda: id, médico, data (relativa a hoje, ou fixa nas consultas antigas), horário, valor, duração em minutos, situação
 -- O horário 5 é de ontem e serve para conferir que horários passados não aparecem na lista
 -- Os horários 8 a 17 são das 10 consultas antigas. O 18 e o 19 são de hoje, para testar o Registrar chegada
+-- O 20 é de hoje à meia-noite (já começou), para testar o Faltou. O 21 é de ontem, de uma falta já registrada
 INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALUES
     (1, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:00:00', 250.00, 30, 'DISPONIVEL'),
     (2, 7, DATEADD('DAY', 1, CURRENT_DATE), '08:30:00', 250.00, 30, 'DISPONIVEL'),
@@ -76,7 +77,9 @@ INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALU
     (16, 7, '2026-08-28', '08:00:00', 280.00, 30, 'AGENDADO'),
     (17, 9, '2026-08-28', '15:00:00', 320.00, 30, 'AGENDADO'),
     (18, 7, CURRENT_DATE, '23:00:00', 250.00, 30, 'AGENDADO'),
-    (19, 8, CURRENT_DATE, '23:00:00', 300.00, 40, 'AGENDADO');
+    (19, 8, CURRENT_DATE, '23:00:00', 300.00, 40, 'AGENDADO'),
+    (20, 7, CURRENT_DATE, '00:00:00', 250.00, 30, 'AGENDADO'),
+    (21, 8, DATEADD('DAY', -1, CURRENT_DATE), '09:00:00', 300.00, 40, 'AGENDADO');
 
 -- Agendamentos: id, horário, paciente, situação, confirmado, motivo do cancelamento
 -- O agendamento 3 foi cancelado e o horário 3 voltou a ficar livre, mas esse horário não pode ser excluído porque tem histórico
@@ -95,7 +98,9 @@ INSERT INTO agendamento (id, id_agenda, id_paciente, situacao, confirmado, motiv
     (12, 16, 3, 'REALIZADO', true, NULL),
     (13, 17, 5, 'REALIZADO', true, NULL),
     (14, 18, 3, 'AGENDADO', true, NULL),
-    (15, 19, 4, 'AGENDADO', false, NULL);
+    (15, 19, 4, 'AGENDADO', false, NULL),
+    (16, 20, 1, 'AGENDADO', true, NULL),
+    (17, 21, 2, 'FALTOU', false, NULL);
 
 -- Consultas: id, agendamento, valor (copiado do horário), observação
 -- As 10 consultas antigas, agora ligadas aos agendamentos 4 a 13 (paciente, médico e data vêm do agendamento)
@@ -114,7 +119,7 @@ INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
 
 ALTER SEQUENCE pessoa_seq RESTART WITH 12;
 ALTER TABLE consulta ALTER COLUMN id RESTART WITH 11;
-ALTER TABLE agenda ALTER COLUMN id RESTART WITH 20;
-ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 16;
+ALTER TABLE agenda ALTER COLUMN id RESTART WITH 22;
+ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 18;
 ALTER TABLE perfil ALTER COLUMN id RESTART WITH 5;
 ALTER TABLE usuario ALTER COLUMN id RESTART WITH 13;

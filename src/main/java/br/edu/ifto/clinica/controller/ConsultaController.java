@@ -204,6 +204,7 @@ public class ConsultaController {
         }
 
         model.addAttribute("consultas", pacienteRepository.findConsultasById(id));
+        model.addAttribute("agendamentos", agendamentoRepository.findByPacienteIdOrderByAgendaDataAscAgendaHorarioAsc(id)); // Todos os agendamentos
         model.addAttribute("paciente", paciente); // Para a view mostrar os dados do paciente
         return new ModelAndView("consultas/detalhes", model);
     }

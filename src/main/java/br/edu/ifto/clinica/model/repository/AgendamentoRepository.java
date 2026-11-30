@@ -63,4 +63,9 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
      * Serve para o médico abrir só a página dos seus pacientes
      */
     boolean existsByPacienteIdAndAgendaMedicoId(Long idPaciente, Long idMedico);
+
+    /**
+     * Todos os agendamentos de um paciente, do mais antigo ao mais novo, para a coluna Situação da página do paciente
+     */
+    List<Agendamento> findByPacienteIdOrderByAgendaDataAscAgendaHorarioAsc(Long idPaciente);
 }

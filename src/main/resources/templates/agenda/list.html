@@ -39,11 +39,13 @@
     <p class="legenda">
         <span class="cor-livre"></span> Livre
         <th:block sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"><span class="cor-agendado ms-3"></span> Agendado</th:block>
+        <span class="cor-feriado ms-3"></span> Feriado
         <span class="ms-3 text-body-secondary">Clique em um horário para ver os detalhes.</span>
     </p>
 
-    <!--/* O FullCalendar desenha o calendário dentro desta div */-->
-    <div id="calendario" class="mb-4"></div>
+    <!--/* O FullCalendar desenha o calendário dentro desta div. Os atributos data- levam a data e os filtros para o agenda-calendario.js
+         (o Thymeleaf não escreve o atributo quando o valor é nulo) */-->
+    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}"></div>
 
     <!--/* Janela (modal do Bootstrap) com os detalhes do horário clicado. O JavaScript preenche os textos e os endereços */-->
     <div class="modal fade" id="detalhes" tabindex="-1" aria-labelledby="detalhes-titulo" aria-hidden="true">
@@ -82,62 +84,8 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.22/locales/pt-br.global.min.js"></script>
 
-    <!--/* th:inline="javascript" deixa o Thymeleaf escrever valores do Java dentro do JavaScript (data, filtros) */-->
-    <script th:inline="javascript">
-        document.addEventListener('DOMContentLoaded', function () {
-            const dataInicial = /*[[${data}]]*/ '2026-12-01';
-            const especialidade = /*[[${especialidade}]]*/ null;
-            const medico = /*[[${medico}]]*/ null;
-
-            // Endereço dos eventos com os filtros. O FullCalendar acrescenta start e end sozinho
-            const filtros = new URLSearchParams();
-            if (especialidade) filtros.append('especialidade', especialidade);
-            if (medico) filtros.append('medico', medico);
-
-            const calendario = new FullCalendar.Calendar(document.getElementById('calendario'), {
-                locale: 'pt-br',
-                initialView: 'dayGridMonth',
-                initialDate: dataInicial,
-                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' },
-                height: 'auto',
-                dayMaxEvents: 3,          // No mês, mostra até 3 horários por dia e um link "+ mais"
-                slotMinTime: '06:00:00',  // Na semana e no dia, a grade começa às 6h (e vai até a meia-noite)
-                allDaySlot: false,
-                eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
-                events: '/agenda/eventos?' + filtros.toString(),
-
-                // Clique em um horário: preenche e abre a janela de detalhes
-                eventClick: function (info) {
-                    const e = info.event;
-                    const p = e.extendedProps;
-                    const livre = p.situacao === 'DISPONIVEL';
-
-                    document.getElementById('detalhes-titulo').textContent =
-                        e.start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' às ' +
-                        e.end.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                    document.getElementById('detalhe-data').textContent =
-                        e.start.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
-                    document.getElementById('detalhe-medico').textContent = p.medico;
-                    document.getElementById('detalhe-especialidade').textContent = p.especialidade;
-                    document.getElementById('detalhe-valor').textContent = p.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                    document.getElementById('detalhe-situacao').textContent = livre ? 'Livre' : 'Agendado';
-                    document.getElementById('detalhe-paciente').textContent = p.paciente || '';
-
-                    // Mostra só os botões que valem para o horário (os que o perfil não pode usar nem existem na página)
-                    document.querySelectorAll('.detalhe-livre').forEach(el => el.classList.toggle('d-none', !livre));
-                    document.querySelectorAll('.detalhe-agendado').forEach(el => el.classList.toggle('d-none', livre));
-
-                    const agendar = document.getElementById('botao-agendar');
-                    if (agendar) agendar.href = '/agendamentos/form/' + e.id;
-                    const excluir = document.getElementById('form-excluir');
-                    if (excluir) excluir.action = '/agenda/remove/' + e.id;
-
-                    bootstrap.Modal.getOrCreateInstance(document.getElementById('detalhes')).show();
-                }
-            });
-            calendario.render();
-        });
-    </script>
+    <!--/* O calendário é montado pelo agenda-calendario.js. A data e os filtros vão nos atributos data- da div #calendario */-->
+    <script src="/js/agenda-calendario.js"></script>
 </main>
 </body>
 </html>

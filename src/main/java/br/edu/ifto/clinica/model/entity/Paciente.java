@@ -31,6 +31,18 @@ public class Paciente extends PessoaFisica implements Serializable {
     }
 
     /**
+     * @return quantas vezes o paciente faltou (agendamentos com a situação FALTOU).
+     * Usa a lista de agendamentos que o JPA já carrega, sem consulta nova no repositório
+     */
+    public int getFaltas() {
+        int faltas = 0;
+        for (Agendamento a : agendamentos)
+            if (a.getSituacao() == Agendamento.Situacao.FALTOU)
+                faltas++;
+        return faltas;
+    }
+
+    /**
      * @return descrição textual de todas as consultas do paciente.
      * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      * getConsultas() nunca devolve null. Quando não há consultas, devolve uma lista vazia

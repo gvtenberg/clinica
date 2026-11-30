@@ -37,6 +37,9 @@
                         <a sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
                            th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a>
                         <th:block sec:authorize="hasRole('PACIENTE')" th:text="${ag.paciente.nome}"></th:block>
+                        <!--/* Quantidade de faltas do paciente, só para a equipe (Paciente.getFaltas) */-->
+                        <div class="small text-danger" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
+                             th:if="${ag.paciente.faltas > 0}" th:text="|Faltas: ${ag.paciente.faltas}|"></div>
                     </td>
                     <td>
                         <th:block th:text="${ag.situacao}"></th:block>
@@ -50,6 +53,15 @@
                                   th:if="${ag.hoje}" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
                                 <button type="submit" class="btn btn-sm btn-outline-editar">Registrar chegada</button>
                             </form>
+
+                            <!--/* Faltou aparece depois que o horário começou, para a equipe. O servidor confere de novo */-->
+                            <form th:action="@{/agendamentos/faltou/{id}(id=${ag.id})}" method="post"
+                                  th:if="${ag.jaComecou}" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+                                <button type="submit" class="btn btn-sm btn-outline-excluir"
+                                        th:data-confirmar="|Marcar a falta de ${ag.paciente.nome}?|"
+                                        data-confirmar-titulo="Confirmar falta" data-confirmar-botao="Marcar falta">Marcar falta</button>
+                            </form>
+
                             <!--/* O paciente só vê Confirmar e Cancelar até 24 horas antes, e o médico não vê esses botões */-->
                             <th:block sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')"
                                       th:if="${#authorization.expression('hasAnyRole(''SECRETARIO'', ''ADMIN'')') or ag.faltamMaisDe24h()}">

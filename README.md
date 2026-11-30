@@ -168,6 +168,17 @@ e o horário volta a ficar livre.
 - Agendar um horário livre, confirmar a presença e cancelar com motivo
   (o paciente até 24h antes)
 - Registrar a chegada do paciente no dia, o que cria a consulta
+- Marcar a falta do paciente (situação FALTOU) depois que o horário começou;
+  o horário não volta a ficar livre, e a quantidade de faltas aparece para a
+  equipe nas listas de pacientes e de agendamentos
+- Agenda do dia na página inicial: o médico vê os seus agendamentos de hoje, e
+  o secretário e o administrador veem todos, com Registrar chegada e Faltou; o
+  nome do paciente abre a página dele, e o do médico (para o secretário e o
+  administrador) abre as consultas do médico
+- Janela de confirmação com título e botão próprios para cada ação (Excluir ou
+  Marcar falta)
+- Feriados de data fixa (nacionais, do Tocantins e de Palmas) destacados no
+  calendário de horários
 - Editar a observação da consulta; excluir a consulta (somente o administrador)
   devolve o agendamento para AGENDADO
 - Cadastrar, listar, atualizar e excluir secretários
@@ -181,7 +192,8 @@ e o horário volta a ficar livre.
 - Impedir o mesmo CPF em mais de um cadastro, mesmo de tipos diferentes
 - "Minhas consultas" do médico ou paciente logado
 - Bloqueio de CPF e nome de usuário repetidos
-- Visualizar todas as consultas de um paciente
+- Visualizar todas as consultas de um paciente; o médico não vê o valor das
+  consultas do paciente com outros médicos, e o total soma só as suas
 - Visualizar todas as consultas realizadas por um médico
 - Validação dos formulários com mensagens exibidas ao usuário, incluindo
   validação de formato para telefone, e-mail e CPF
@@ -224,7 +236,9 @@ src/main/resources/
 │   └── login.html
 ├── static/
 │   ├── css/              # Folha de estilos própria
-│   └── js/                # Máscaras de formatação dos formulários
+│   └── js/               # Máscaras dos formulários, janela de confirmação
+│                           (interface.js) e calendário de horários
+│                           (agenda-calendario.js), separados do HTML
 ├── import.sql            # Dados iniciais
 └── application.properties
 ```

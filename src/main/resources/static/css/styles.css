@@ -231,7 +231,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 #calendario a { color: inherit; text-decoration: none; } /* Sem o sublinhado dos links nos dias da semana */
 
 /* Quadradinhos da legenda */
-.legenda .cor-livre, .legenda .cor-agendado {
+.legenda .cor-livre, .legenda .cor-agendado, .legenda .cor-feriado {
     display: inline-block;
     width: 12px;
     height: 12px;
@@ -240,3 +240,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .legenda .cor-livre { background-color: #0f5c56; }
 .legenda .cor-agendado { background-color: #8a939b; }
+
+.legenda .cor-feriado { background-color: rgba(240, 173, 78, 0.3); } /* Mesma cor do fundo do feriado no calendário */
+
+/* Feriado no fundo do dia. O FullCalendar deixa o fundo inteiro transparente (opacity), o que apagava o nome.
+   A transparência fica só na cor (rgba no agenda/list.html), e o nome aparece escuro sobre o laranja claro */
+.fc .fc-bg-event { opacity: 1; }
+.fc .fc-bg-event .fc-event-title { color: #5c3a00; font-style: normal; }

@@ -52,14 +52,14 @@
 
     <!--/* Agendamentos de hoje, com o botão Registrar chegada. O médico vê os seus, e o secretário e o administrador veem todos */-->
     <section sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
-        <h2 class="h4">Agendamentos de hoje</h2>
+        <h2 class="h4">Agenda do dia</h2>
 
         <div class="table-responsive" th:unless="${#lists.isEmpty(agendamentos)}">
             <table class="table table-striped table-hover align-middle">
                 <thead>
                 <tr>
                     <th>Horário</th>
-                    <th>Médico</th>
+                    <th sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">Médico</th> <!--/* O médico não vê a coluna com o próprio nome */-->
                     <th>Paciente</th>
                     <th>Situação</th>
                     <th>Ações</th>
@@ -67,14 +67,35 @@
                 </thead>
                 <tr th:each="ag : ${agendamentos}">
                     <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
-                    <td th:text="${ag.agenda.medico.nome}"></td>
-                    <!--/* O nome abre os dados e as consultas do paciente */-->
-                    <td><a th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a></td>
-                    <td th:text="${ag.situacao}"></td>
+
+                    <!--/* Para o secretário e o admin, o nome do médico abre as consultas dele. O médico não vê esta coluna */-->
+                    <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
+                        <a th:href="@{/consultas/medico/{id}(id=${ag.agenda.medico.id})}" th:text="${ag.agenda.medico.nome}"></a>
+                    </td>
+
                     <td>
-                        <form th:action="@{/consultas/chegada/{id}(id=${ag.id})}" method="post" th:if="${ag.situacao.name() == 'AGENDADO'}">
-                            <button type="submit" class="btn btn-sm btn-outline-editar">Registrar chegada</button>
-                        </form>
+                        <!--/* O nome abre os dados e as consultas do paciente (só a equipe vê esta seção) */-->
+                        <a th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a>
+                        <div class="small text-danger" th:if="${ag.paciente.faltas > 0}" th:text="|Faltas: ${ag.paciente.faltas}|"></div>
+                    </td>
+
+                    <td th:text="${ag.situacao}"></td>
+
+                    <td>
+                        <!--/* Registrar chegada e Faltou só para AGENDADO. Faltou aparece depois que o horário começou */-->
+                        <div class="d-flex align-items-start gap-2" th:if="${ag.situacao.name() == 'AGENDADO'}">
+                            <form th:action="@{/consultas/chegada/{id}(id=${ag.id})}" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-editar">Registrar chegada</button>
+                            </form>
+                            <form th:action="@{/agendamentos/faltou/{id}(id=${ag.id})}" method="post" th:if="${ag.jaComecou}">
+                                <button type="submit" class="btn btn-sm btn-outline-excluir"
+                                        th:data-confirmar="|Marcar a falta de ${ag.paciente.nome}?|"
+                                        data-confirmar-titulo="Confirmar falta" data-confirmar-botao="Marcar falta">Faltou</button>
+                            </form>
+                        </div>
+                        <!--/* Consulta já realizada: abre a consulta */-->
+                        <a class="btn btn-sm btn-outline-consultas" th:if="${ag.consulta != null}"
+                           th:href="@{/consultas/edit/{id}(id=${ag.consulta.id})}">Ver consulta</a>
                     </td>
                 </tr>
             </table>

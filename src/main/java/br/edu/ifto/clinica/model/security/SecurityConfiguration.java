@@ -41,6 +41,9 @@ public class SecurityConfiguration {
 
                         // Todos os perfis veem os agendamentos (cada um os seus), mas o médico não agenda, não confirma nem cancela
                         .requestMatchers("/agendamentos/list").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
+
+                        // A falta é marcada pela equipe: o médico (nos seus horários), o secretário e o administrador
+                        .requestMatchers("/agendamentos/faltou/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
                         .requestMatchers("/agendamentos/**").hasAnyRole("PACIENTE", "SECRETARIO", "ADMIN")
 
                         // Todos os perfis veem os horários livres (a tela e os eventos em JSON do calendário),

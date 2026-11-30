@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (janela !== null) {
         const modal = bootstrap.Modal.getOrCreateInstance(janela);
+        const titulo = document.getElementById('janela-confirmacao-titulo');
         const texto = document.getElementById('janela-confirmacao-texto');
         const botaoConfirmar = document.getElementById('janela-confirmacao-botao');
         let formulario = null;
@@ -27,6 +28,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 evento.preventDefault();      // Não envia agora, espera a confirmação
                 formulario = botao.form;      // O formulário (POST) em que o botão está
                 texto.textContent = botao.dataset.confirmar;
+
+                // Título e texto do botão podem vir do botão clicado (data-confirmar-titulo e data-confirmar-botao).
+                // Sem eles, a janela fica como antes, para os botões Excluir
+                titulo.textContent = botao.dataset.confirmarTitulo || 'Confirmar exclusão';
+                botaoConfirmar.textContent = botao.dataset.confirmarBotao || 'Excluir';
                 botaoConfirmar.disabled = false;
                 modal.show();
             });
