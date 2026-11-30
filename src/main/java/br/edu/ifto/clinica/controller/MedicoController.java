@@ -92,6 +92,7 @@ public class MedicoController {
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Medico medico, BindingResult result, ModelMap model, RedirectAttributes attributes) {
         validaCpf(medico, result);
+        validaEmail(medico, result);
         validaIdade(medico, result);
         validaUsuario(medico, result);
 
@@ -111,7 +112,14 @@ public class MedicoController {
      */
     @PostMapping("/update")
     public ModelAndView update(@Validated({Default.class, Edicao.class}) Medico medico, BindingResult result, ModelMap model, RedirectAttributes attributes) {
+        // Sem id, ou com um id que não existe (formulário alterado pelo F12, por exemplo), o findById do atualizarConta daria erro 500
+        if(medico.getId() == null || !medicoRepository.existsById(medico.getId())) {
+            attributes.addFlashAttribute("erro", "Médico não encontrado");
+            return new ModelAndView("redirect:/medicos/list");
+        }
+
         validaCpf(medico, result);
+        validaEmail(medico, result);
         validaIdade(medico, result);
 
         if(result.hasErrors())
@@ -156,8 +164,15 @@ public class MedicoController {
      * e a view usa o id do objeto para decidir se envia os dados para /save ou para /update
      */
     @GetMapping("/edit/{id}")
-    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model) {
-        model.addAttribute("medico", medicoRepository.findById(id).orElseThrow());
+    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+        Medico medico = medicoRepository.findById(id).orElse(null);
+
+        if(medico == null){ // ID que não existe
+            attributes.addFlashAttribute("erro", "Médico não encontrado");
+            return new ModelAndView("redirect:/medicos/list");
+        }
+
+        model.addAttribute("medico", medico);
         return new ModelAndView("medicos/form", model);
     }
 
@@ -200,6 +215,17 @@ public class MedicoController {
         PessoaFisica existente = pessoaFisicaRepository.findByCpf(medico.getCpf());
         if (existente != null && !existente.getId().equals(medico.getId())) {
             result.rejectValue("cpf", "cpf.duplicado", "Este CPF já está cadastrado");
+        }
+    }
+
+    /**
+     * Registra erro se o e-mail pertence a outro paciente, médico ou secretário, porque o e-mail entra no login.
+     * Na edição, o próprio registro não é considerado repetido
+     */
+    private void validaEmail(Medico medico, BindingResult result) {
+        PessoaFisica existente = pessoaFisicaRepository.findByEmailIgnoreCase(medico.getEmail());
+        if (existente != null && !existente.getId().equals(medico.getId())) {
+            result.rejectValue("email", "email.duplicado", "Este e-mail já está cadastrado");
         }
     }
 

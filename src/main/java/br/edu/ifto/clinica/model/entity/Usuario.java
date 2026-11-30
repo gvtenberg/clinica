@@ -4,6 +4,7 @@ import br.edu.ifto.clinica.model.validation.Cadastro;
 import br.edu.ifto.clinica.model.validation.Edicao;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.ArrayList;
@@ -29,11 +30,14 @@ public class Usuario {
 
     /**
      * O nome de usuário é obrigatório só no cadastro (grupo Cadastro), pois não é alterado na edição.
-     * unique = true impede, no banco, duas contas com o mesmo nome de usuário
+     * unique = true impede, no banco, duas contas com o mesmo nome de usuário.
+     * @Pattern exige pelo menos uma letra e aceita só letras, números, ponto e sublinhado. Assim o usuário
+     * nunca se confunde com um e-mail (que tem @) ou com um CPF (que só tem números), já que os três entram no login
      */
     @NotBlank(message = "O usuário é obrigatório", groups = Cadastro.class)
     @Size(max = 50, message = "O usuário deve ter no máximo 50 caracteres", groups = Cadastro.class)
-    @Column(nullable = false, unique = true, length = 50)
+    @Pattern(regexp = "^[a-zA-Z0-9._]*[a-zA-Z][a-zA-Z0-9._]*$", groups = Cadastro.class,
+            message = "O usuário deve ter pelo menos uma letra e só pode ter letras, números, ponto e sublinhado")
     private String usuario;
 
     /**

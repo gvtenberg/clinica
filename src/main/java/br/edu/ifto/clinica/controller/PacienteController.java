@@ -89,6 +89,7 @@ public class PacienteController {
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Paciente paciente, BindingResult result, ModelMap model, RedirectAttributes attributes,
                              Authentication authentication, HttpServletRequest request) throws ServletException {
         validaCpf(paciente, result);
+        validaEmail(paciente, result);
         validaUsuario(paciente, result);
 
         if(result.hasErrors())
@@ -117,7 +118,14 @@ public class PacienteController {
      */
     @PostMapping("/update")
     public ModelAndView update(@Validated({Default.class, Edicao.class}) Paciente paciente, BindingResult result, ModelMap model, RedirectAttributes attributes) {
+        // Sem id, ou com um id que não existe (form alterado pelo F12, por exemplo), o findById do atualizarConta daria erro 500
+        if(paciente.getId() == null || !pacienteRepository.existsById(paciente.getId())) {
+            attributes.addFlashAttribute("erro", "Paciente não encontrado");
+            return new ModelAndView("redirect:/pacientes/list");
+        }
+
         validaCpf(paciente, result);
+        validaEmail(paciente, result);
 
         if(result.hasErrors())
             return new ModelAndView("pacientes/form", model);
@@ -161,8 +169,15 @@ public class PacienteController {
      * e a view usa o id do objeto para decidir se envia os dados para /save ou para /update
      */
     @GetMapping("/edit/{id}")
-    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model) {
-        model.addAttribute("paciente", pacienteRepository.findById(id).orElseThrow());
+    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+        Paciente paciente = pacienteRepository.findById(id).orElse(null);
+
+        if(paciente == null){ // ID que não existe
+            attributes.addFlashAttribute("erro", "Paciente não encontrado");
+            return new ModelAndView("redirect:/pacientes/list");
+        }
+
+        model.addAttribute("paciente", paciente);
         return new ModelAndView("pacientes/form", model);
     }
 
@@ -223,6 +238,17 @@ public class PacienteController {
         PessoaFisica existente = pessoaFisicaRepository.findByCpf(paciente.getCpf());
         if (existente != null && !existente.getId().equals(paciente.getId())) {
             result.rejectValue("cpf", "cpf.duplicado", "Este CPF já está cadastrado");
+        }
+    }
+
+    /**
+     * Registra erro se o e-mail pertence a outro paciente, médico ou secretário, porque o e-mail entra no login.
+     * Na edição, o próprio registro não é considerado repetido
+     */
+    private void validaEmail(Paciente paciente, BindingResult result) {
+        PessoaFisica existente = pessoaFisicaRepository.findByEmailIgnoreCase(paciente.getEmail());
+        if (existente != null && !existente.getId().equals(paciente.getId())) {
+            result.rejectValue("email", "email.duplicado", "Este e-mail já está cadastrado");
         }
     }
 

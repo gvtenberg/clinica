@@ -1,9 +1,6 @@
 package br.edu.ifto.clinica.controller;
 
-import br.edu.ifto.clinica.model.entity.Perfil;
-import br.edu.ifto.clinica.model.entity.PessoaFisica;
-import br.edu.ifto.clinica.model.entity.Secretario;
-import br.edu.ifto.clinica.model.entity.Usuario;
+import br.edu.ifto.clinica.model.entity.*;
 import br.edu.ifto.clinica.model.repository.PerfilRepository;
 import br.edu.ifto.clinica.model.repository.PessoaFisicaRepository;
 import br.edu.ifto.clinica.model.repository.SecretarioRepository;
@@ -75,6 +72,7 @@ public class SecretarioController {
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Secretario secretario, BindingResult result, ModelMap model, RedirectAttributes attributes) {
         validaCpf(secretario, result);
+        validaEmail(secretario, result);
         validaIdade(secretario, result);
         validaUsuario(secretario, result);
 
@@ -92,7 +90,14 @@ public class SecretarioController {
      */
     @PostMapping("/update")
     public ModelAndView update(@Validated({Default.class, Edicao.class}) Secretario secretario, BindingResult result, ModelMap model, RedirectAttributes attributes) {
+        // Sem id, ou com um id que não existe (formulário alterado pelo F12, por exemplo), o findById do atualizarConta daria erro 500
+        if(secretario.getId() == null || !secretarioRepository.existsById(secretario.getId())) {
+            attributes.addFlashAttribute("erro", "Secretário não encontrado");
+            return new ModelAndView("redirect:/secretarios/list");
+        }
+
         validaCpf(secretario, result);
+        validaEmail(secretario, result);
         validaIdade(secretario, result);
 
         if(result.hasErrors())
@@ -125,8 +130,15 @@ public class SecretarioController {
      * Abre o formulário preenchido com os dados do secretário
      */
     @GetMapping("/edit/{id}")
-    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model) {
-        model.addAttribute("secretario", secretarioRepository.findById(id).orElseThrow());
+    public ModelAndView edit(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+        Secretario secretario = secretarioRepository.findById(id).orElse(null);
+
+        if(secretario == null){ // ID que não existe
+            attributes.addFlashAttribute("erro", "Secretário não encontrado");
+            return new ModelAndView("redirect:/secretarios/list");
+        }
+
+        model.addAttribute("secretario", secretario);
         return new ModelAndView("secretarios/form", model);
     }
 
@@ -169,6 +181,17 @@ public class SecretarioController {
         PessoaFisica existente = pessoaFisicaRepository.findByCpf(secretario.getCpf());
         if (existente != null && !existente.getId().equals(secretario.getId())) {
             result.rejectValue("cpf", "cpf.duplicado", "Este CPF já está cadastrado");
+        }
+    }
+
+    /**
+     * Registra erro se o e-mail pertence a outro paciente, médico ou secretário, porque o e-mail entra no login.
+     * Na edição, o próprio registro não é considerado repetido
+     */
+    private void validaEmail(Secretario secretario, BindingResult result) {
+        PessoaFisica existente = pessoaFisicaRepository.findByEmailIgnoreCase(secretario.getEmail());
+        if (existente != null && !existente.getId().equals(secretario.getId())) {
+            result.rejectValue("email", "email.duplicado", "Este e-mail já está cadastrado");
         }
     }
 

@@ -19,4 +19,10 @@ public interface PessoaFisicaRepository extends JpaRepository<PessoaFisica, Long
      * Busca pelo nome do método. Retorna a pessoa com o CPF informado, ou null quando o CPF não está cadastrado
      */
     PessoaFisica findByCpf(String cpf);
+
+    /**
+     * Busca pelo nome do método. IgnoreCase faz Ana@Email.com e ana@email.com serem o mesmo e-mail.
+     * Usado no login por e-mail e para impedir e-mails repetidos
+     */
+    PessoaFisica findByEmailIgnoreCase(String email);
 }

@@ -5,16 +5,14 @@ import br.edu.ifto.clinica.model.repository.AgendaRepository;
 import br.edu.ifto.clinica.model.repository.AgendamentoRepository;
 import br.edu.ifto.clinica.model.repository.MedicoRepository;
 import br.edu.ifto.clinica.model.repository.PacienteRepository;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -182,7 +180,8 @@ public class AgendamentoController {
      */
     @PostMapping("/cancelar")
     public ModelAndView cancelar(Agendamento dados, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
-        Agendamento agendamento = agendamentoRepository.findById(dados.getId()).orElse(null);
+        // Sem id (formulário alterado pelo F12, pore exemplo), o findById daria erro 500. Com null, o verificaPermissao mostra a mensagem
+        Agendamento agendamento = dados.getId() == null ? null : agendamentoRepository.findById(dados.getId()).orElse(null);
         String erro = verificaPermissao(agendamento, usuarioLogado);
 
         if(erro != null) {
@@ -249,5 +248,16 @@ public class AgendamentoController {
         }
 
         return null; // O secretário e o administrador sempre podem confirmar e cancelar
+    }
+
+    /**
+     * Chamado pelo Spring quando um método deste controller lança ObjectOptimisticLockingFailureException,
+     * ou seja, quando outra pessoa alterou o mesmo horário ao mesmo tempo (@Version da Agenda).
+     * Nesse momento o @Transactional já desfez tudo, então nada foi gravado para esta pessoa
+     */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ModelAndView alteradoAoMesmoTempo(RedirectAttributes attributes) {
+        attributes.addFlashAttribute("erro", "Este horário acabou de ser agendado ou alterado por outra pessoa. Escolha outro horário");
+        return new ModelAndView("redirect:/agenda/list");
     }
 }

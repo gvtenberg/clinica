@@ -40,10 +40,13 @@ public abstract class Pessoa {
     private String telefone;
 
     /**
-     * O e-mail é obrigatório e precisa ser informado no formato nome@dominio.com
+     * O e-mail é obrigatório e precisa ser informado no formato nome@dominio.com.
+     * Como entra no login, não pode se repetir. unique = true vale dentro de cada tabela (paciente, medico, secretario),
+     * e o controller confere as três antes de salvar, como faz com o CPF
      */
     @NotBlank(message = "O e-mail é obrigatório")
     @Email(message = "O e-mail deve seguir o formato nome@dominio.com", regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}$")
+    @Column(unique = true)
     private String email;
 
     /**

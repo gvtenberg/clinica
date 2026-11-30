@@ -19,7 +19,7 @@
                 <div class="card-body">
                     <form th:action="@{/login}" method="post"> <!--/* Os dados são enviados ao Spring Security, pois não há método POST /login nos controllers */-->
                         <div class="mb-3">
-                            <label for="username" class="form-label">Usuário</label>
+                            <label for="username" class="form-label">Usuário, e-mail ou CPF</label>
                             <input id="username" name="username" class="form-control"
                                    required autofocus autocomplete="login">
                         </div>

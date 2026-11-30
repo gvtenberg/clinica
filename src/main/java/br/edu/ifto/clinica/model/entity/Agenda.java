@@ -3,6 +3,7 @@ package br.edu.ifto.clinica.model.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import org.hibernate.annotations.ColumnDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
@@ -100,6 +101,18 @@ public class Agenda implements Serializable {
      @Enumerated(EnumType.STRING)
      @Column(nullable = false)
      private Situacao situacao;
+
+    /**
+     * @Version faz o controle de concorrência otimista: a cada alteração do horário, o JPA soma 1 na versão
+     * e grava com "UPDATE ... WHERE id = ? AND versao = ?". Se duas pessoas agendam o mesmo horário ao mesmo tempo,
+     * a primeira muda a versão e a gravação da segunda não encontra mais a versão que leu: o JPA lança
+     * ObjectOptimisticLockingFailureException e o @Transactional desfaz tudo (tratado no AgendamentoController).
+     * @ColumnDefault("0") cria a coluna com valor 0 para os horários inseridos pelo import.sql
+     */
+    @Version
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private Integer versao;
 
      public Agenda() {}
 
