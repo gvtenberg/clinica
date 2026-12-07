@@ -112,6 +112,15 @@ public class Agendamento implements Serializable {
         return LocalDateTime.of(agenda.getData(), agenda.getHorario()).isBefore(LocalDateTime.now());
     }
 
+    /**
+     * @return true se o paciente está AGENDADO e passaram mais de 30 minutos do horário (sem chegada nem falta).
+     * Os agendados dentro dessa tolerância ainda contam como "próximas" na página inicial
+     */
+    public boolean isAtrasado() {
+        return situacao == Situacao.AGENDADO
+                && LocalDateTime.of(agenda.getData(), agenda.getHorario()).plusMinutes(30).isBefore(LocalDateTime.now());
+    }
+
     public Long getId() {
         return id;
     }

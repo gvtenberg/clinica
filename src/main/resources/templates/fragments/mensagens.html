@@ -24,6 +24,18 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
     </div>
 
+    <!--/* Concluir o atendimento de quem NÃO está em consulta, havendo outro em consulta: pede a confirmação */-->
+    <div th:if="${confirmaAtenderId}" class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong th:text="|Dr.(a) ${confirmaMedico} está atendendo ${confirmaAtual} agora.|"></strong>
+        Deseja mesmo concluir o atendimento de <span th:text="${confirmaAtender}"></span>?
+        <form th:action="@{/consultas/atender/{id}(id=${confirmaAtenderId})}" method="post" class="d-inline ms-2">
+            <input type="hidden" name="confirmar" value="sim">
+            <input type="hidden" name="observacao" th:value="${confirmaObs}">
+            <button type="submit" class="btn btn-sm btn-primary" th:text="|Concluir mesmo assim o atendimento de ${confirmaAtender}|"></button>
+        </form>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+
     <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="status">
         <th:block th:text="${sucesso}"></th:block>
         <!--/* Link de ação opcional (flash acaoUrl e acaoTexto), por exemplo "Ver agendamentos" */-->

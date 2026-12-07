@@ -103,6 +103,9 @@
                 <a class="btn btn-outline-primary" th:href="@{/(dia=${diaSeguinte},situacao=${sit},medico=${medicoAtual},busca=${buscaAtual},ordem=${col},dir=${dirAtual},tam=${tam})}" aria-label="Dia seguinte">›</a>
             </div>
         </div>
+        <!--/* Atalho para ligar: quem ainda não confirmou a consulta de amanhã (o telefone e o WhatsApp aparecem na lista) */-->
+        <a class="btn btn-sm btn-outline-warning mb-2" th:if="${naoConfirmadosAmanha > 0}"
+           th:href="@{/(dia=${amanha},situacao='naoconfirmado')}" th:text="|Amanhã: ${naoConfirmadosAmanha} sem confirmação, ver quem ligar|"></a>
         <p class="text-muted" th:text="${#temporals.format(data, 'dd/MM/yyyy')} + (${ehHoje} ? ' (hoje)' : '')"></p>
 
         <!--/* Filtros sem botão: qualquer mudança envia o formulário (interface.js, data-auto-envio). O "/" foca a busca */-->
@@ -140,7 +143,7 @@
             <div class="col-6 col-md-3">
                 <a class="card text-decoration-none h-100" th:classappend="${sit == 'atrasados'} ? 'border-primary border-2'"
                    th:href="@{/(dia=${data},situacao='atrasados',medico=${medicoAtual},busca=${buscaAtual},ordem=${col},dir=${dirAtual},tam=${tam})}">
-                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${atrasados}"></div><div class="fw-semibold">Atrasados</div><div class="small text-muted">já passou a hora e o paciente não chegou</div></div>
+                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${atrasados}"></div><div class="fw-semibold">Atrasados</div><div class="small text-muted">mais de 30 min do horário, sem chegar</div></div>
                 </a>
             </div>
             <div class="col-6 col-md-3">
@@ -205,7 +208,7 @@
                     <th>Ações</th>
                 </tr>
                 </thead>
-                <tr th:each="ag : ${agendamentos}" th:classappend="${ag.id == proximoId} ? 'table-primary' : (${ag.consulta != null and ag.consulta.emConsulta and !ag.consulta.atendida} ? 'table-success')">
+                <tr th:each="ag : ${agendamentos}" th:attr="data-proximo=${ag.id == proximoId} ? 'sim'" th:classappend="${ag.id == proximoId} ? 'table-primary' : (${ag.consulta != null and ag.consulta.emConsulta and !ag.consulta.atendida} ? 'table-success')">
                     <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
                         <input class="form-check-input" type="checkbox" form="form-lote" name="ids" th:value="${ag.id}"
                                th:if="${ag.situacao.name() == 'AGENDADO' and !ag.confirmado}" th:aria-label="|Marcar ${ag.paciente.nome}|">
@@ -213,7 +216,7 @@
                     <td>
                         <th:block th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></th:block>
                         <div><span class="badge text-bg-primary" th:if="${ag.id == proximoId}">Próximo</span></div>
-                        <div><span class="badge text-bg-warning" th:if="${ehHoje and ag.situacao.name() == 'AGENDADO' and ag.jaComecou}">Atrasado</span></div>
+                        <div><span class="badge text-bg-warning" th:if="${ag.atrasado}">Atrasado</span></div>
                     </td>
                     <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
                         <a th:href="@{/consultas/medico/{id}(id=${ag.agenda.medico.id})}" th:text="|Dr.(a) ${ag.agenda.medico.nome}|"></a>
@@ -252,30 +255,25 @@
                         <div class="small" th:if="${ag.motivoCancelamento != null}" th:text="|Motivo: ${ag.motivoCancelamento}|"></div>
                         <!--/* Consulta realizada (o paciente chegou): chamar para a consulta, anotar a observação e concluir. Todos podem abrir a consulta */-->
                         <th:block th:if="${ag.consulta != null}" th:with="c=${ag.consulta}">
-                            <!--/* Chegou: o médico ou o secretário chama o paciente para a consulta (um paciente por médico) */-->
-                            <form th:action="@{/consultas/chamar/{id}(id=${c.id})}" method="post" class="mb-1 d-flex flex-wrap gap-2"
-                                  th:if="${!c.atendida and !c.emConsulta}" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
-                                <button type="submit" class="btn btn-sm btn-primary">Chamar para consulta</button>
-                                <!--/* Também dá para concluir direto, sem passar por "Em consulta" (atendimento rápido) */-->
-                                <button type="submit" class="btn btn-sm btn-outline-primary" th:formaction="@{/consultas/atender/{id}(id=${c.id})}">✔ Concluir atendimento</button>
-                            </form>
-                            <!--/* Em consulta: a observação só pode ser editada aqui, pelo médico, e o atendimento é concluído por este botão */-->
-                            <form th:action="@{/consultas/update}" method="post" class="mb-2" th:if="${c.emConsulta and !c.atendida}" sec:authorize="hasRole('MEDICO')">
+                            <!--/* Chegou ou Em consulta: o médico escreve a observação aqui (com ou sem chamar o paciente) e conclui o atendimento */-->
+                            <form th:action="@{/consultas/update}" method="post" class="mb-2" th:if="${!c.atendida}" sec:authorize="hasRole('MEDICO')">
                                 <input type="hidden" name="id" th:value="${c.id}">
                                 <label class="form-label small mb-0" th:for="|obs-${c.id}|">Observação da consulta</label>
                                 <input type="text" class="form-control form-control-sm mb-1" name="observacao" maxlength="255" th:id="|obs-${c.id}|"
                                        th:value="${c.observacao}" placeholder="Escreva a observação">
                                 <div class="d-flex flex-wrap gap-2">
                                     <button type="submit" class="btn btn-sm btn-outline-editar">Salvar observação</button>
+                                    <button type="submit" class="btn btn-sm btn-primary" th:unless="${c.emConsulta}"
+                                            th:formaction="@{/consultas/chamar/{id}(id=${c.id})}">Chamar para consulta</button>
                                     <button type="submit" class="btn btn-sm btn-primary" th:formaction="@{/consultas/atender/{id}(id=${c.id})}">✔ Concluir atendimento</button>
                                 </div>
                             </form>
-                            <!--/* Secretário e administrador também concluem pela própria linha */-->
-                            <form th:action="@{/consultas/atender/{id}(id=${c.id})}" method="post" class="mb-1"
-                                  th:if="${c.emConsulta and !c.atendida}" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
-                                <button type="submit" class="btn btn-sm btn-primary">✔ Concluir atendimento</button>
+                            <!--/* Secretário e administrador: chamar e concluir pela própria linha */-->
+                            <form method="post" class="mb-1 d-flex flex-wrap gap-2" th:if="${!c.atendida}" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" th:action="@{/consultas/chamar/{id}(id=${c.id})}">
+                                <button type="submit" class="btn btn-sm btn-primary" th:unless="${c.emConsulta}">Chamar para consulta</button>
+                                <button type="submit" class="btn btn-sm btn-primary" th:formaction="@{/consultas/atender/{id}(id=${c.id})}">✔ Concluir atendimento</button>
                             </form>
-                            <div class="small text-muted mb-1" th:if="${c.observacao != null and !(c.emConsulta and !c.atendida)}" th:text="|Obs.: ${c.observacao}|"></div>
+                            <div class="small text-muted mb-1" th:if="${c.observacao != null and (c.atendida or !#authorization.expression('hasRole(''MEDICO'')'))}" th:text="|Obs.: ${c.observacao}|"></div>
                             <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/edit/{id}(id=${c.id})}">Ver consulta</a>
                         </th:block>
                     </td>

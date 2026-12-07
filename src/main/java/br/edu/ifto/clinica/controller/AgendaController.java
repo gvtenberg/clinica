@@ -177,7 +177,10 @@ public class AgendaController {
                               @RequestParam(required = false) List<DayOfWeek> dias,
                               @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime horaInicio,
                               @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime horaFim,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime horaInicio2,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime horaFim2,
                               @RequestParam(required = false) Double valor,
+                              @RequestParam(required = false) Integer duracaoConsulta,
                               @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
 
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
@@ -210,20 +213,41 @@ public class AgendaController {
         else if(horaInicio.isAfter(horaFim))
             erros.add("A hora de início deve ser anterior à final");
 
+        // Segundo turno (opcional, por exemplo a tarde): precisa de início e fim, depois do primeiro turno
+        boolean doisTurnos = horaInicio2 != null || horaFim2 != null;
+        if(doisTurnos) {
+            if(horaInicio2 == null || horaFim2 == null)
+                erros.add("Informe o início e o fim do segundo turno, ou deixe os dois em branco");
+            else if(!horaInicio2.isBefore(horaFim2))
+                erros.add("O início do segundo turno deve ser anterior ao fim");
+            else if(horaFim != null && horaInicio2.isBefore(horaFim))
+                erros.add("O segundo turno deve começar depois do fim do primeiro");
+        }
+
         if(valor != null && valor <=0)
             erros.add("O valor deve ser maior que zero");
 
+        if(duracaoConsulta != null && (duracaoConsulta < 5 || duracaoConsulta > 240))
+            erros.add("A duração da consulta deve ficar entre 5 e 240 minutos");
+
         int criados =0, passados = 0, repetidos = 0;
         if(erros.isEmpty()){
-            int duracao = m.getDuracaoConsulta();
+            // A duração do formulário vale para estes horários (o médico pode atender tipos de consulta diferentes); em branco, usa a do médico
+            int duracao = duracaoConsulta != null ? duracaoConsulta : m.getDuracaoConsulta();
             int inicio = horaInicio.toSecondOfDay() / 60; // transforma hora em minutos desde 0h (segundos/60) para facilitar os cálculos
             int fim = horaFim.toSecondOfDay() / 60;
+            // Turnos do dia: {início, fim} em minutos. O segundo turno é opcional
+            List<int[]> turnos = new ArrayList<>();
+            turnos.add(new int[]{inicio, fim});
+            if(doisTurnos)
+                turnos.add(new int[]{horaInicio2.toSecondOfDay() / 60, horaFim2.toSecondOfDay() / 60});
 
             for(LocalDate dia = dataInicio; !dia.isAfter(dataFim); dia = dia.plusDays(1)){
                 if(!dias.contains(dia.getDayOfWeek())) // Pula o dia da semana que a clínica não funciona (sábado e domingo, por exemplo)
                     continue;
 
-                for(int minuto = inicio; minuto+duracao <= fim; minuto += duracao){
+                for(int[] turno : turnos)
+                for(int minuto = turno[0]; minuto+duracao <= turno[1]; minuto += duracao){
                     LocalTime horario = LocalTime.ofSecondOfDay(minuto * 60);
 
                     if(LocalDateTime.of(dia, horario).isBefore(LocalDateTime.now()))
@@ -251,6 +275,10 @@ public class AgendaController {
         if(!erros.isEmpty()){ // Se houver erros, mostre todos de uma vez
             model.addAttribute("erros", erros);
             preencheFormulario(model, usuarioLogado, medico, dataInicio, dataFim, dias, horaInicio, horaFim, valor);
+            model.addAttribute("horaInicio2", horaInicio2);
+            model.addAttribute("horaFim2", horaFim2);
+            if(duracaoConsulta != null)
+                model.addAttribute("duracao", duracaoConsulta);
             return new ModelAndView("agenda/form", model);
         }
 
@@ -298,6 +326,38 @@ public class AgendaController {
     }
 
     /**
+     * Remove de uma vez os horários LIVRES de um período (folga, férias), do médico escolhido (o médico logado só os seus).
+     * Horários agendados não são tocados, e os livres com histórico de cancelamento ficam (não podem ser excluídos)
+     */
+    @PostMapping("/remover-periodo")
+    public ModelAndView removerPeriodo(@RequestParam(required = false) Long medico,
+                                       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate de,
+                                       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate ate,
+                                       @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
+        Medico m = (medicoLogado != null) ? medicoLogado : (medico == null ? null : medicoRepository.findById(medico).orElse(null));
+
+        if(m == null || de == null || ate == null || ate.isBefore(de) || ate.isAfter(de.plusMonths(6))) {
+            attributes.addFlashAttribute("erro", "Informe o médico e um período válido (até 6 meses) para remover os horários livres");
+            return new ModelAndView("redirect:/agenda/form");
+        }
+
+        int removidos = 0, mantidos = 0;
+        for(Agenda a : agendaRepository.findLivresDoPeriodo(Agenda.Situacao.DISPONIVEL, m.getId(), null, de, ate, LocalDate.now(), LocalTime.now())) {
+            if(a.getAgendamentos().isEmpty()) {
+                agendaRepository.delete(a);
+                removidos++;
+            } else
+                mantidos++;
+        }
+
+        attributes.addFlashAttribute("sucesso", removidos + " horário(s) livre(s) removido(s) de Dr.(a) " + m.getNome()
+                + (mantidos > 0 ? " (" + mantidos + " mantido(s) por terem histórico de cancelamento)" : ""));
+        attributes.addAttribute("data", de.toString());
+        return new ModelAndView("redirect:/agenda/list");
+    }
+
+    /**
      * Coloca no modelo os valores dos campos do formulário "Gerar horários". É usado ao abrir o formulário
      * (com a sugestão) e quando ele volta com erro (com o que foi digitado antes), para não repetir o código
      */
@@ -313,6 +373,13 @@ public class AgendaController {
         Map<DayOfWeek, String> diasDaSemana = new LinkedHashMap<>();
         for(DayOfWeek d : DayOfWeek.values())
             diasDaSemana.put(d, d.getDisplayName(TextStyle.SHORT, new Locale("pt", "BR")));
+
+        // Médico logado: valor e duração já vêm preenchidos com os dele. Secretário e admin: o JavaScript preenche ao escolher o médico
+        if(medicoLogado != null) {
+            if(valor == null)
+                valor = medicoLogado.getValorConsulta();
+            model.addAttribute("duracao", medicoLogado.getDuracaoConsulta());
+        }
 
         model.addAttribute("diasDaSemana", diasDaSemana);
         model.addAttribute("medico", medicoId);

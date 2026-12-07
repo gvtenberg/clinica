@@ -143,8 +143,7 @@ public class HomeController {
         for(Agendamento a : base) {
             switch(a.getSituacao()) {
                 case AGENDADO -> {
-                    proximas++;
-                    if(a.isJaComecou()) atrasados++;
+                    if(a.isAtrasado()) atrasados++; else proximas++; // Passou mais de 30 min do horário: vai para Atrasados
                     if(!a.isConfirmado()) naoConfirmados++;
                 }
                 case REALIZADO -> {
@@ -164,15 +163,15 @@ public class HomeController {
         Long proximoId = null;
         if(data.equals(hoje))
             for(Agendamento a : base)
-                if(a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isJaComecou()) {
+                if(a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isAtrasado()) {
                     proximoId = a.getId();
                     break;
                 }
 
         List<Agendamento> lista = new ArrayList<>(base.stream().filter(a -> switch(filtro) {
-            case "proximas" -> a.getSituacao() == Agendamento.Situacao.AGENDADO
+            case "proximas" -> (a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isAtrasado())
                     || (a.getSituacao() == Agendamento.Situacao.REALIZADO && !(a.getConsulta() != null && a.getConsulta().isAtendida()));
-            case "atrasados" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && a.isJaComecou();
+            case "atrasados" -> a.isAtrasado();
             case "naoconfirmado" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isConfirmado();
             case "chegaram" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && !(a.getConsulta() != null && (a.getConsulta().isAtendida() || a.getConsulta().isEmConsulta()));
             case "emconsulta" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && a.getConsulta() != null && a.getConsulta().isEmConsulta() && !a.getConsulta().isAtendida();
@@ -193,6 +192,15 @@ public class HomeController {
 
         Paginacao<Agendamento> pagina = new Paginacao<>(lista, page, tam, 25)
                 .comFiltros("dia", data.equals(hoje) ? null : data, "situacao", sit, "medico", medico, "busca", texto, "ordem", col, "dir", desc ? "desc" : "asc");
+        // Atalho "Quem não confirmou amanhã": quantos agendamentos de amanhã ainda não foram confirmados (o médico, só os seus)
+        LocalDate amanha = hoje.plusDays(1);
+        List<Agendamento> deAmanha = (medicoLogado != null)
+                ? agendamentoRepository.findByAgendaMedicoIdAndAgendaDataOrderByAgendaHorario(medicoLogado.getId(), amanha)
+                : agendamentoRepository.findByAgendaDataOrderByAgendaHorario(amanha);
+        model.addAttribute("amanha", amanha);
+        model.addAttribute("naoConfirmadosAmanha", deAmanha.stream()
+                .filter(a -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isConfirmado()).count());
+
         model.addAttribute("agendamentos", pagina.getItens());
         model.addAttribute("pagina", pagina);
         model.addAttribute("tam", pagina.getTamanho());

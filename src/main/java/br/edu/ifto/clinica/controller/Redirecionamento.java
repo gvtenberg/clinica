@@ -33,4 +33,20 @@ public final class Redirecionamento {
         }
         return padrao;
     }
+
+    /**
+     * Como voltar(), mas quem clicou na própria tela da consulta (/consultas/edit/N) continua nela
+     */
+    public static String voltarComConsulta(String referer, String padrao) {
+        if(referer != null) {
+            try {
+                String caminho = new URI(referer).getPath();
+                if(caminho != null && caminho.matches("/consultas/edit/\\d+"))
+                    return "redirect:" + caminho;
+            } catch(URISyntaxException e) {
+                // Referer inválido: segue para o voltar normal
+            }
+        }
+        return voltar(referer, padrao);
+    }
 }

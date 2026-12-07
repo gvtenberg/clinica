@@ -24,7 +24,7 @@
                 <label class="form-label" for="medico">Médico:</label>
                 <select class="form-select" id="medico" name="medico" required>
                     <option value="" hidden>Selecione um médico...</option>
-                    <option th:each="m : ${medicos}" th:value="${m.id}" th:selected="${m.id == medico}" th:data-duracao="${m.duracaoConsulta}"
+                    <option th:each="m : ${medicos}" th:value="${m.id}" th:selected="${m.id == medico}" th:data-duracao="${m.duracaoConsulta}" th:data-valor="${m.valorConsulta}"
                             th:text="|Dr.(a) ${m.nome} (R$ ${m.valorConsulta}, ${m.duracaoConsulta} min)|"></option>
                 </select>
             </div>
@@ -39,7 +39,13 @@
             <div class="col-md-6 mb-3">
                 <label class="form-label" for="valor">Valor (R$):</label>
                 <input class="form-control" id="valor" name="valor" type="number" step="0.01" min="0.01" th:value="${valor}"
-                       placeholder="Em branco: valor padrão do médico">
+                       placeholder="Valor padrão do médico">
+            </div>
+
+            <!--/* A duração vem preenchida com a do médico, mas pode ser mudada: o mesmo médico pode atender tipos de consulta com durações diferentes */-->
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="duracaoConsulta">Duração da consulta (minutos):</label>
+                <input class="form-control" id="duracaoConsulta" name="duracaoConsulta" type="number" min="5" max="240" step="5" th:value="${duracao}" required>
             </div>
 
             <div class="col-md-6 mb-3">
@@ -55,9 +61,20 @@
             </div>
         </div>
 
+        <!--/* Atalhos de período: preenchem De e Até pelo JavaScript (interface.js) */-->
+        <div class="mb-3 d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-periodo="semanas4">Próximas 4 semanas</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-periodo="mes">Este mês</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-periodo="proximo-mes">Próximo mês</button>
+        </div>
+
         <!--/* Uma caixa por dia da semana. Todas têm name="dias", e o Spring junta as marcadas numa lista */-->
         <fieldset class="mb-3">
-            <legend class="form-label" style="font-size: inherit;">Dias da semana:</legend>
+            <legend class="form-label" style="font-size: inherit;">Dias da semana:
+                <!--/* Atalhos que marcam os dias (interface.js, data-dias) */-->
+                <button type="button" class="btn btn-sm btn-outline-primary ms-2" data-dias="MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY">Seg a Sex</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="">Limpar</button>
+            </legend>
             <div class="form-check form-check-inline" th:each="d : ${diasDaSemana}">
                 <input class="form-check-input" type="checkbox" name="dias" th:id="|dia-${d.key}|" th:value="${d.key}"
                        th:checked="${dias.contains(d.key)}">
@@ -77,10 +94,52 @@
             </div>
         </div>
 
+        <!--/* Segundo turno opcional, no mesmo envio (por exemplo, manhã 08:00 a 12:00 e tarde 14:00 a 18:00) */-->
+        <div class="row">
+            <div class="col-6 col-md-3 mb-3">
+                <label class="form-label" for="horaInicio2">Segundo turno, início (opcional):</label>
+                <input class="form-control" id="horaInicio2" name="horaInicio2" type="time" th:value="${horaInicio2}">
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <label class="form-label" for="horaFim2">Segundo turno, fim:</label>
+                <input class="form-control" id="horaFim2" name="horaFim2" type="time" th:value="${horaFim2}">
+            </div>
+        </div>
+
         <!--/* Prévia calculada pelo JavaScript abaixo, a cada alteração no formulário */-->
         <div class="alert alert-info" id="previa" aria-live="polite">Preencha o formulário para ver a prévia.</div>
 
-        <input class="btn btn-primary" type="submit" value="Gerar horários">
+        <div class="d-flex flex-wrap gap-2">
+            <input class="btn btn-primary" type="submit" value="Gerar horários">
+            <!--/* Limpa só as datas, os dias e os horários; o médico, o valor e a duração ficam (interface.js) */-->
+            <button type="button" class="btn btn-outline-secondary" id="limpar-horarios">Limpar datas e horários</button>
+        </div>
+    </form>
+
+    <!--/* Folga ou férias: remove os horários livres de um período (os agendados não são tocados) */-->
+    <hr>
+    <h2 class="h5">Remover horários livres de um período</h2>
+    <p class="text-muted">Para folga ou férias. Os horários já agendados não são removidos.</p>
+    <form th:action="@{/agenda/remover-periodo}" method="post" class="row g-2 align-items-end mb-4">
+        <div class="col-md-4" th:if="${medicos != null}">
+            <label class="form-label" for="remover-medico">Médico:</label>
+            <select class="form-select" id="remover-medico" name="medico" required>
+                <option value="" hidden>Selecione um médico...</option>
+                <option th:each="m : ${medicos}" th:value="${m.id}" th:text="|Dr.(a) ${m.nome}|"></option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="remover-de">De:</label>
+            <input class="form-control" id="remover-de" name="de" type="date" required>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="remover-ate">Até:</label>
+            <input class="form-control" id="remover-ate" name="ate" type="date" required>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-excluir w-100"
+                    data-confirmar="Remover todos os horários livres deste período?" data-confirmar-titulo="Remover horários" data-confirmar-botao="Remover">Remover</button>
+        </div>
     </form>
 
     <!--/* Prévia "Serão criados até N horários" (static/js/previa-horarios.js) */-->

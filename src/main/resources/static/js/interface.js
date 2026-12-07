@@ -120,6 +120,68 @@ document.addEventListener('DOMContentLoaded', function () {
         atualiza();
     });
 
+    // 11. Agenda do dia: rola a página até o próximo paciente (linha com data-proximo), para ele ficar no meio da tela
+    const proximo = document.querySelector('tr[data-proximo="sim"]');
+    if (proximo !== null && document.querySelector('main .alert') === null) { // Com uma mensagem no topo, não rola (a mensagem ficaria escondida)
+        const topo = proximo.getBoundingClientRect().top;
+        if (topo > window.innerHeight * 0.7 || topo < 0)
+            proximo.scrollIntoView({ block: 'center' });
+    }
+
+    // 12. Gerar horários: ao escolher o médico, duração e valor recebem os padrões dele (podem ser mudados depois);
+    // o botão "Limpar datas e horários" esvazia só datas, dias e horários
+    const formGerar = document.querySelector('form[action$="/agenda/gerar"]');
+    if (formGerar !== null) {
+        const selectMedico = document.getElementById('medico');
+        function padroesDoMedico() {
+            const opcao = selectMedico.options[selectMedico.selectedIndex];
+            if (!opcao || !opcao.dataset.duracao) return;
+            document.getElementById('duracaoConsulta').value = opcao.dataset.duracao;
+            document.getElementById('valor').value = opcao.dataset.valor;
+            formGerar.dispatchEvent(new Event('change'));
+        }
+        if (selectMedico !== null) {
+            selectMedico.addEventListener('change', padroesDoMedico);
+            if (document.getElementById('valor').value === '') padroesDoMedico();
+        }
+        document.getElementById('limpar-horarios').addEventListener('click', function () {
+            ['dataInicio', 'dataFim', 'horaInicio', 'horaFim', 'horaInicio2', 'horaFim2'].forEach(function (id) {
+                document.getElementById(id).value = '';
+            });
+            formGerar.querySelectorAll('input[name="dias"]').forEach(function (caixa) { caixa.checked = false; });
+            formGerar.dispatchEvent(new Event('change'));
+        });
+    }
+
+    // 10. Atalhos do formulário "Gerar horários": data-dias marca os dias da semana e data-periodo preenche De e Até
+    document.querySelectorAll('[data-dias]').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            const dias = botao.dataset.dias === '' ? [] : botao.dataset.dias.split(',');
+            document.querySelectorAll('input[name="dias"]').forEach(function (caixa) {
+                caixa.checked = dias.includes(caixa.value);
+            });
+            document.querySelector('form[action$="/agenda/gerar"]').dispatchEvent(new Event('change')); // Atualiza a prévia
+        });
+    });
+    document.querySelectorAll('[data-periodo]').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            const hoje = new Date();
+            let de = new Date(hoje), ate;
+            if (botao.dataset.periodo === 'semanas4') {
+                ate = new Date(hoje); ate.setDate(ate.getDate() + 27);
+            } else if (botao.dataset.periodo === 'mes') {
+                ate = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+            } else {
+                de = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
+                ate = new Date(hoje.getFullYear(), hoje.getMonth() + 2, 0);
+            }
+            const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            document.getElementById('dataInicio').value = iso(de);
+            document.getElementById('dataFim').value = iso(ate);
+            document.querySelector('form[action$="/agenda/gerar"]').dispatchEvent(new Event('change'));
+        });
+    });
+
     // 7. Busca dentro de uma lista (select): o campo com data-filtra-lista="id-do-select" esconde as opções que não
     // contêm o texto (nome ou CPF, com ou sem pontos). Se sobrar só uma, ela já fica escolhida
     document.querySelectorAll('[data-filtra-lista]').forEach(function (campo) {

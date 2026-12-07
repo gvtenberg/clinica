@@ -160,9 +160,10 @@ public class ConsultaController {
      */
     @PostMapping("/chamar/{id}")
     public ModelAndView chamar(@PathVariable("id") Long id, @RequestParam(required = false) String anterior,
+                               @RequestParam(required = false) String observacao,
                                @RequestHeader(value = "Referer", required = false) String referer,
                                @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
-        String destino = Redirecionamento.voltar(referer,
+        String destino = Redirecionamento.voltarComConsulta(referer,
                 medicoRepository.findByLogin(usuarioLogado.getUsername()) != null ? "redirect:/consultas/minhas" : "redirect:/consultas/list");
         Consulta consulta = consultaRepository.findById(id).orElse(null);
         String erro = pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null ? "O paciente não chama pacientes" : verificaAcesso(consulta, usuarioLogado);
@@ -197,6 +198,8 @@ public class ConsultaController {
             consultaRepository.save(atual);
         }
 
+        if(observacao != null && observacao.length() <= 255)
+            consulta.setObservacao(observacao); // A observação já digitada na linha não se perde ao chamar
         consulta.setEmConsulta(true);
         consultaRepository.save(consulta);
         attributes.addFlashAttribute("sucesso", consulta.getPaciente().getNome() + " foi chamado(a) para a consulta");
@@ -209,9 +212,10 @@ public class ConsultaController {
      */
     @PostMapping("/atender/{id}")
     public ModelAndView atender(@PathVariable("id") Long id, @RequestParam(required = false) String observacao,
+                                @RequestParam(required = false) String confirmar,
                                 @RequestHeader(value = "Referer", required = false) String referer,
                                 @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
-        String destino = Redirecionamento.voltar(referer,
+        String destino = Redirecionamento.voltarComConsulta(referer,
                 medicoRepository.findByLogin(usuarioLogado.getUsername()) != null ? "redirect:/consultas/minhas" : "redirect:/consultas/list");
         Consulta consulta = consultaRepository.findById(id).orElse(null);
         String erro = pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null ? "O paciente não conclui atendimentos" : verificaAcesso(consulta, usuarioLogado);
@@ -225,6 +229,20 @@ public class ConsultaController {
         if(erro != null) {
             attributes.addFlashAttribute("erro", erro);
             return new ModelAndView(destino);
+        }
+
+        // Concluir um paciente que NÃO é o que está em consulta agora: pede confirmação (botão "Concluir mesmo assim")
+        if(!consulta.isEmConsulta() && !"sim".equals(confirmar)) {
+            for(Consulta c : consultaRepository.findEmConsulta(consulta.getMedico().getId())) {
+                if(!c.isAtendida() && c.getData().toLocalDate().equals(LocalDate.now())) {
+                    attributes.addFlashAttribute("confirmaAtenderId", consulta.getId());
+                    attributes.addFlashAttribute("confirmaAtender", consulta.getPaciente().getNome());
+                    attributes.addFlashAttribute("confirmaAtual", c.getPaciente().getNome());
+                    attributes.addFlashAttribute("confirmaMedico", consulta.getMedico().getNome());
+                    attributes.addFlashAttribute("confirmaObs", observacao);
+                    return new ModelAndView(destino);
+                }
+            }
         }
 
         if(observacao != null)

@@ -20,11 +20,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function atualiza() {
-        // Duração: do médico logado ou do médico escolhido no select
-        const select = document.getElementById('medico');
-        const fixo = document.getElementById('nome-medico');
-        const origem = select ? select.options[select.selectedIndex] : fixo;
-        const duracao = origem ? Number(origem.dataset.duracao) : 0;
+        // Duração: o campo do formulário (vem preenchido com a do médico)
+        const duracao = Number(document.getElementById('duracaoConsulta').value) || 0;
 
         const de = document.getElementById('dataInicio').value;
         const ate = document.getElementById('dataFim').value;
@@ -39,6 +36,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const horarios = [];
         for (let m = inicio; m + duracao <= fim; m += duracao)
             horarios.push(m);
+        // Segundo turno opcional
+        const inicio2 = minutos('horaInicio2'), fim2 = minutos('horaFim2');
+        if (inicio2 !== null && fim2 !== null)
+            for (let m = inicio2; m + duracao <= fim2; m += duracao)
+                horarios.push(m);
 
         // Dias do período cujo dia da semana está marcado. getDay(): 0 = domingo ... 6 = sábado
         const nomes = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
