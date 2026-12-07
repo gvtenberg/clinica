@@ -37,6 +37,10 @@
                             <button type="submit" class="btn btn-sm btn-outline-excluir"
                                     th:data-confirmar="|Excluir o(a) secretário(a) ${s.nome}?|">Excluir</button>
                         </form>
+                        <form th:action="@{/usuarios/redefinir/{id}(id=${s.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                    th:data-confirmar="|Gerar uma senha temporária para ${s.nome}?|">Redefinir senha</button>
+                        </form>
                     </div>
                 </td>
             </tr>

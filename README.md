@@ -25,11 +25,11 @@ digitada com o hash BCrypt armazenado.
 
 | Perfil | Acesso |
 |---|---|
-| Visitante | Somente login e cadastro de paciente |
-| `PACIENTE` | Horários livres, agendar para si, confirmar e cancelar os seus agendamentos até 24h antes, as próprias consultas |
-| `MEDICO` | Cadastrar e excluir os seus horários, ver os seus agendamentos, registrar a chegada nos seus horários (no dia), as próprias consultas |
-| `SECRETARIO` | Horários de todos os médicos, agendar para qualquer paciente, confirmar e cancelar sempre, registrar a chegada (no dia), editar a observação das consultas, cadastro e edição de pacientes, lista de médicos |
-| `ADMIN` | Tudo do secretário, mais exclusão de consultas e de pacientes e gerenciamento de médicos e secretários |
+| Visitante | Login, cadastro de paciente, recuperação de usuário, Privacidade, Termos e Contato |
+| `PACIENTE` | Horários livres, agendar para si, remarcar, cancelar (com desfazer), marcar retorno gratuito, as próprias consultas |
+| `MEDICO` | Agenda do dia dos seus pacientes, chamar para consulta, observação e conclusão do atendimento, gerar e remover os seus horários, histórico de consultas |
+| `SECRETARIO` | Agenda do dia de todos os médicos, registrar chegada, chamar, concluir, antecipar e marcar falta, agendar para qualquer paciente (com cadastro rápido), confirmar em lote, gerar e remover horários, cadastro de pacientes e redefinição da senha deles |
+| `ADMIN` | Tudo do secretário, mais exclusão de consultas e de pacientes, gerenciamento de médicos e secretários e redefinição de senha de qualquer pessoa |
 
 O paciente pode se cadastrar sozinho e já entra no sistema. Médicos e
 secretários são cadastrados somente pelo administrador. O perfil inicial é
@@ -41,8 +41,8 @@ definido pelo sistema, e não pelo formulário.
 |---|---|---|
 | `admin` | `admin` | ADMIN |
 | `secretario` | `123` | SECRETARIO |
-| `roberto`, `juliana`, `marcos`, `patricia` | `123` | MEDICO |
-| `ana`, `carlos`, `mariana`, `joao`, `fernanda`, `lucas` | `123` | PACIENTE |
+| `roberto`, `juliana`, `marcos`, `patricia`, `helena`, `rodrigo` | `123` | MEDICO |
+| `ana`, `carlos`, `mariana`, `joao`, `fernanda`, `lucas`, `beatriz`, `rafael`, `camila`, `thiago`, `larissa`, `gustavo` | `123` | PACIENTE |
 
 As senhas acima servem apenas para estudo.
 
@@ -125,7 +125,7 @@ Todas as subclasses de `Pessoa` herdam também a conta (`usuario`).
 
 | Entidade | Atributos |
 |---|---|
-| `Usuario` | id, usuario, senha, ativo, perfis |
+| `Usuario` | id, usuario, senha, ativo, trocarSenha, tokenRedefinicao, tokenValidoAte, perfis |
 | `Perfil` | id, nome |
 
 ### Estratégia de mapeamento
@@ -148,8 +148,8 @@ em tabelas diferentes.
 | Paciente | (herda de PessoaFisica) | 1 paciente para 0..* agendamentos |
 | Medico | crm, valorConsulta, duracaoConsulta (herda de PessoaFisica) | 1 médico para 0..* horários |
 | Agenda | data, horario, valor, duracao, situacao | 0..* horários para 1 médico; 1 horário para 0..* agendamentos |
-| Agendamento | situacao, confirmado, motivoCancelamento | 0..* agendamentos para 1 horário e 1 paciente |
-| Consulta | valor, observacao | 1 consulta para 1 agendamento |
+| Agendamento | situacao (AGENDADO, REALIZADO, CANCELADO, FALTOU), confirmado, motivoCancelamento, retornoDe | 0..* agendamentos para 1 horário e 1 paciente |
+| Consulta | valor, observacao, atendida, emConsulta | 1 consulta para 1 agendamento |
 | Pessoa | usuario | 1 pessoa para 0..1 usuário (com cascade) |
 | Usuario | perfis | 1..* usuários para 1..* perfis (tabela `usuario_perfil`) |
 
@@ -205,6 +205,38 @@ e o horário volta a ficar livre.
 - Listagens e campos de seleção ordenados alfabeticamente por nome
 - Mensagens de erro e sucesso dispensáveis pelo usuário (alertas do Bootstrap)
 
+### Atividade 9: usabilidade (menos cliques nas tarefas do dia a dia)
+
+- **Agenda do dia** na página inicial de médico, secretário e administrador, com
+  cartões de resumo (Próximas, Atrasados, Não confirmados, Chegaram, Em consulta,
+  Atendidas, Faltaram, Cancelados), filtros, busca, ordenação, paginação (10, 25,
+  50, 100) e rolagem automática até o próximo paciente. Agendado com mais de
+  30 minutos de atraso passa para Atrasados
+- **Fluxo da consulta:** Registrar chegada → Chamar para consulta (um paciente por
+  médico; com aviso e escolha se já houver outro) → Concluir atendimento, que
+  também pode ser feito direto de "Chegou", pedindo confirmação se outro paciente
+  do médico estiver em consulta. A observação pode ser escrita antes de chamar
+- **Antecipar:** passa um agendado de hoje para o primeiro horário livre mais cedo
+  do mesmo médico
+- **Confirmar presença em lote** e atalho "Amanhã: N sem confirmação"
+- **Remarcar** e **cancelar com desfazer**; mensagem "Marcar outro horário"
+- **Retorno gratuito** em até 30 dias, com o mesmo médico (etiqueta Retorno)
+- **Agendar para o paciente** com busca por nome ou CPF e **cadastro rápido** em
+  janela, deixando o novo paciente já selecionado
+- **Gerar horários:** valor e duração já preenchidos com os do médico e editáveis,
+  dois turnos, atalhos "Seg a Sex" e de período, prévia, botão "Limpar datas e
+  horários" e **remoção de horários livres** de um período
+- Calendário com alternância "Somente livres" / "Todos os horários"
+- Telefone como link `tel:` e ícone do WhatsApp
+- **Login com informações da clínica** (equipe, endereço) e páginas de Privacidade,
+  Termos de uso e Contato; o autocadastro exige o aceite dos termos
+- **Recuperação de acesso:** nome, CPF e nascimento mostram o usuário; com e-mail
+  cadastrado, o sistema informa que um link de redefinição foi enviado (o envio é
+  **simulado**: o link aparece no console do servidor e vale 1 hora). Sem acesso ao
+  e-mail, o secretário (pacientes) ou o administrador (qualquer pessoa) gera uma
+  senha temporária, e a pessoa é obrigada a trocá-la no primeiro acesso
+- Visual global suavizado em `styles.css` (cartões, tabelas, botões, campos)
+
 ## Estrutura do projeto
 
 ```
@@ -231,14 +263,17 @@ src/main/resources/
 │   ├── agenda/
 │   ├── agendamentos/
 │   ├── consultas/
+│   ├── legal/            # Privacidade, Termos de uso e Contato
 │   ├── error/            # Páginas 403 e 404
 │   ├── home.html
-│   └── login.html
+│   ├── login.html
+│   ├── recuperar.html, redefinir-senha.html, trocar-senha.html
 ├── static/
 │   ├── css/              # Folha de estilos própria
-│   └── js/               # Máscaras dos formulários, janela de confirmação
-│                           (interface.js) e calendário de horários
-│                           (agenda-calendario.js), separados do HTML
+│   └── js/               # Máscaras dos formulários, interface.js (confirmações,
+│                           filtros automáticos, rolagem, atalhos), calendário
+│                           (agenda-calendario.js) e prévia dos horários
+│                           (previa-horarios.js), separados do HTML
 ├── import.sql            # Dados iniciais
 └── application.properties
 ```
@@ -293,3 +328,14 @@ spring.jpa.properties.hibernate.hbm2ddl.import_files_sql_extractor=multi-line
 Ao final do arquivo, o contador da sequência compartilhada de Pessoa e os das
 colunas de autoincremento de Consulta, Perfil e Usuario são reiniciados, pois os registros
 iniciais são inseridos com identificadores explícitos.
+
+## Testes automáticos
+
+Ficam fora desta pasta, em `Atividade9/`, e precisam do sistema recém-iniciado (banco recriado):
+
+```bash
+python3 testes-automaticos.py http://localhost:8080   # requisições HTTP, todos os perfis
+python3 testes-de-tela.py http://localhost:8080       # navegador real (Playwright): clica e confere a tela
+```
+
+O segundo exige `pip install playwright` e `playwright install chromium`. Os roteiros manuais estão em `Testes-manuais.md`.
