@@ -37,7 +37,7 @@
                     <p class="fs-5 mb-1" th:text="|Dr.(a) ${consulta.medico.nome}|"></p>
                     <div th:text="|${consulta.dataFormatada} às ${#temporals.format(consulta.data, 'HH:mm')}|"></div>
                     <div>Valor: <strong th:text="|R$ ${#numbers.formatDecimal(consulta.valor, 1, 'POINT', 2, 'COMMA')}|"></strong>
-                        <span class="small text-muted" th:if="${consulta.agendamento.retornoDe != null}">(retorno, sem cobrança)</span></div>
+</div>
                 </div>
             </div>
         </div>
@@ -75,8 +75,10 @@
         <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-primary" type="submit">Salvar alterações</button>
             <!--/* Concluir atendimento: grava a observação e marca como atendida (médico da consulta e equipe) */-->
-            <button class="btn btn-consultas" type="submit" th:unless="${consulta.atendida}"
-                    th:formaction="@{/consultas/atender/{id}(id=${consulta.id})}">Concluir atendimento</button>
+            <button class="btn btn-primary" type="submit" th:if="${!consulta.atendida and !consulta.emConsulta}"
+                    th:formaction="@{/consultas/chamar/{id}(id=${consulta.id})}">Chamar para consulta</button>
+            <button class="btn btn-primary" type="submit" th:unless="${consulta.atendida}"
+                    th:formaction="@{/consultas/atender/{id}(id=${consulta.id})}">✔ Concluir atendimento</button>
             <!--/* O paciente e o médico voltam para as suas consultas; o secretário e o administrador, para a lista de todas */-->
             <a class="btn btn-outline-secondary" sec:authorize="hasRole('MEDICO')" th:href="@{/consultas/minhas}">Voltar</a>
             <a class="btn btn-outline-secondary" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" th:href="@{/consultas/list}">Voltar</a>

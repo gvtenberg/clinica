@@ -53,12 +53,27 @@ public class Consulta implements Serializable {
     private boolean atendida;
 
     /**
+     * true enquanto o médico está atendendo este paciente (um por médico). O paciente chega (false), é chamado (true) e depois é atendido (atendida = true)
+     */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean emConsulta;
+
+    /**
      * Agendamentos marcados como retorno desta consulta (os cancelados também ficam na lista)
      */
     @OneToMany(mappedBy = "retornoDe")
     private java.util.List<Agendamento> retornos;
 
     public Consulta() {}
+
+    public boolean isEmConsulta() {
+        return emConsulta;
+    }
+
+    public void setEmConsulta(boolean emConsulta) {
+        this.emConsulta = emConsulta;
+    }
 
     public boolean isAtendida() {
         return atendida;

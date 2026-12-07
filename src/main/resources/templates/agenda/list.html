@@ -44,8 +44,14 @@
     </div>
 
     <div class="alert alert-info" th:if="${retorno != null}">
-        <strong>Agendando um retorno.</strong> Escolha um horário livre do mesmo médico; o retorno não é cobrado.
+        <strong>Agendando um retorno.</strong> Escolha um horário livre do mesmo médico.
         <a class="alert-link ms-2" th:href="@{/agendamentos/list}">Desistir</a>
+    </div>
+
+    <!--/* Equipe: alterna entre só os horários livres e todos (o secretário abre em "Somente livres"; o médico, em "Todos") */-->
+    <div class="btn-group mb-3" role="group" aria-label="Horários mostrados" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+        <button type="button" class="btn btn-outline-primary" id="ver-livres">Somente livres</button>
+        <button type="button" class="btn btn-outline-primary" id="ver-todos">Todos os horários</button>
     </div>
 
     <!--/* Aviso quando o período mostrado não tem horário livre (o agenda-calendario.js mostra e esconde) */-->
@@ -63,7 +69,8 @@
 
     <!--/* O FullCalendar desenha o calendário dentro desta div. Os atributos data- levam a data e os filtros para o agenda-calendario.js
          (o Thymeleaf não escreve o atributo quando o valor é nulo) */-->
-    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}" th:data-remarcar="${remarcar}" th:data-retorno="${retorno}"></div>
+    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}" th:data-remarcar="${remarcar}" th:data-retorno="${retorno}"
+         th:data-livres="${#authorization.expression('hasAnyRole(''SECRETARIO'', ''ADMIN'')')}"></div>
 
     <!--/* Janela (modal do Bootstrap) com os detalhes do horário clicado. O JavaScript preenche os textos e os endereços */-->
     <div class="modal fade" id="detalhes" tabindex="-1" aria-labelledby="detalhes-titulo" aria-hidden="true">

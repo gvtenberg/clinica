@@ -6,6 +6,7 @@
 
 <body>
 <main class="container-md">
+    <span id="novo-paciente" hidden th:if="${novoPacienteId != null}" th:data-id="${novoPacienteId}"></span> <!--/* Usado pelo cadastro rápido na tela de agendamento (interface.js) */-->
     <h1>Pacientes cadastrados</h1>
 
     <div class="d-flex flex-wrap mb-3 gap-3">

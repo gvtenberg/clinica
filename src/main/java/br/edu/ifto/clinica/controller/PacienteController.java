@@ -100,8 +100,10 @@ public class PacienteController {
         pacienteRepository.save(paciente);
         attributes.addFlashAttribute("sucesso", "Paciente '" + paciente.getNome() + "' cadastrado(a) com sucesso!");
 
-        if(ehEquipe(authentication))
+        if(ehEquipe(authentication)) {
+            attributes.addFlashAttribute("novoPacienteId", paciente.getId()); // O cadastro rápido (iframe) usa o id para escolher o paciente na tela de agendamento
             return new ModelAndView("redirect:/pacientes/list");
+        }
 
         if(authentication == null) { // Se for um visitante, ele já entra no sistema com a conta que acabou de criar
             request.login(paciente.getUsuario().getUsuario(), senhaDigitada);

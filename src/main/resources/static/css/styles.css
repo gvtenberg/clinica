@@ -242,7 +242,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     vertical-align: middle;
 }
 .legenda .cor-livre { background-color: var(--cor-verde); }
-.legenda .cor-agendado { background-color: #8a939b; }
+.legenda .cor-agendado { background-color: #4a6fa5; }
 
 .legenda .cor-feriado { background-color: rgba(240, 173, 78, 0.3); } /* Mesma cor do fundo do feriado no calendário */
 
@@ -264,4 +264,22 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .embutido header,
 .embutido footer {
     display: none;
+}
+
+/* Paginação nas cores da clínica */
+.pagination {
+    --bs-pagination-color: var(--cor-verde);
+    --bs-pagination-hover-color: #ffffff;
+    --bs-pagination-hover-bg: var(--cor-verde);
+    --bs-pagination-hover-border-color: var(--cor-verde);
+    --bs-pagination-focus-color: var(--cor-verde-escuro);
+    --bs-pagination-active-bg: var(--cor-verde);
+    --bs-pagination-active-border-color: var(--cor-verde);
+    --bs-pagination-active-color: #ffffff;
+}
+
+/* Etiqueta "Em consulta" */
+.badge-em-consulta {
+    background-color: var(--cor-verde);
+    color: #ffffff;
 }

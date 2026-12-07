@@ -7,6 +7,23 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
     </div>
 
+    <!--/* Dr.(a) já tem um paciente em consulta: os dois botões reenviam o pedido de chamar o novo paciente (ConsultaController.chamar) */-->
+    <div th:if="${conflitoNovoId}" class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong th:text="|Dr.(a) ${conflitoMedico} já está atendendo ${conflitoAtual}.|"></strong>
+        Para chamar <span th:text="${conflitoNovo}"></span>, escolha o que fazer com <span th:text="${conflitoAtual}"></span>:
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <form th:action="@{/consultas/chamar/{id}(id=${conflitoNovoId})}" method="post">
+                <input type="hidden" name="anterior" value="concluir">
+                <button type="submit" class="btn btn-sm btn-primary" th:text="|Concluir o atendimento de ${conflitoAtual} e chamar ${conflitoNovo}|"></button>
+            </form>
+            <form th:action="@{/consultas/chamar/{id}(id=${conflitoNovoId})}" method="post">
+                <input type="hidden" name="anterior" value="voltar">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" th:text="|Voltar ${conflitoAtual} para a espera e chamar ${conflitoNovo}|"></button>
+            </form>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+
     <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="status">
         <th:block th:text="${sucesso}"></th:block>
         <!--/* Link de ação opcional (flash acaoUrl e acaoTexto), por exemplo "Ver agendamentos" */-->

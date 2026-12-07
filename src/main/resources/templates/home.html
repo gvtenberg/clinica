@@ -40,9 +40,12 @@
         </div>
 
         <!--/* Consultas que ainda podem ter retorno (até 30 dias depois, sem retorno marcado) */-->
+        <!--/* Só os 2 retornos de prazo mais próximo aparecem; os outros ficam atrás de "Mostrar mais" (interface.js) */-->
+        <div data-recolhivel="2">
         <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" th:each="c : ${retornosPendentes}">
             <span th:text="|Consulta de ${c.dataFormatada} com Dr.(a) ${c.medico.nome}: agende o retorno até ${#temporals.format(c.prazoRetorno, 'dd/MM/yyyy')}.|"></span>
             <a class="btn btn-sm btn-primary" th:href="@{/agenda/list(medico=${c.medico.id},retorno=${c.id})}">Agendar retorno</a>
+        </div>
         </div>
 
         <!--/* Sugestão: primeiro horário livre do último médico (ou de qualquer médico) */-->
@@ -65,6 +68,7 @@
             <h2 class="h5">Depois deste</h2>
             <div class="table-responsive">
                 <table class="table table-striped table-hover align-middle">
+                    <tbody data-recolhivel="3">
                     <tr th:each="ag : ${seguintes}">
                         <td th:text="${ag.agenda.dataFormatada}"></td>
                         <td th:text="|${#temporals.format(ag.agenda.horario, 'HH:mm')} às ${#temporals.format(ag.agenda.horarioFim, 'HH:mm')}|"></td>
@@ -80,6 +84,7 @@
                             </div>
                         </td>
                     </tr>
+                    </tbody>
                 </table>
             </div>
         </th:block>
@@ -129,7 +134,7 @@
             <div class="col-6 col-md-3">
                 <a class="card text-decoration-none h-100" th:classappend="${sit == 'proximas'} ? 'border-primary border-2'"
                    th:href="@{/(dia=${data},situacao='proximas',medico=${medicoAtual},busca=${buscaAtual},ordem=${col},dir=${dirAtual},tam=${tam})}">
-                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${proximas}"></div><div class="fw-semibold">Próximas</div><div class="small text-muted">agendadas, ainda não começaram</div></div>
+                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${proximas}"></div><div class="fw-semibold">Próximas</div><div class="small text-muted">tudo o que falta no dia</div></div>
                 </a>
             </div>
             <div class="col-6 col-md-3">
@@ -147,7 +152,13 @@
             <div class="col-6 col-md-3">
                 <a class="card text-decoration-none h-100" th:classappend="${sit == 'chegaram'} ? 'border-primary border-2'"
                    th:href="@{/(dia=${data},situacao='chegaram',medico=${medicoAtual},busca=${buscaAtual},ordem=${col},dir=${dirAtual},tam=${tam})}">
-                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${chegaram}"></div><div class="fw-semibold">Chegaram</div><div class="small text-muted">na clínica, esperando atendimento</div></div>
+                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${chegaram}"></div><div class="fw-semibold">Chegaram</div><div class="small text-muted">na clínica, esperando</div></div>
+                </a>
+            </div>
+            <div class="col-6 col-md-3">
+                <a class="card text-decoration-none h-100" th:classappend="${sit == 'emconsulta'} ? 'border-primary border-2'"
+                   th:href="@{/(dia=${data},situacao='emconsulta',medico=${medicoAtual},busca=${buscaAtual},ordem=${col},dir=${dirAtual},tam=${tam})}">
+                    <div class="card-body py-2"><div class="fs-4 fw-bold" th:text="${emConsulta}"></div><div class="fw-semibold">Em consulta</div><div class="small text-muted">sendo atendidos agora</div></div>
                 </a>
             </div>
             <div class="col-6 col-md-3">
@@ -194,7 +205,7 @@
                     <th>Ações</th>
                 </tr>
                 </thead>
-                <tr th:each="ag : ${agendamentos}" th:classappend="${ag.id == proximoId} ? 'table-primary'">
+                <tr th:each="ag : ${agendamentos}" th:classappend="${ag.id == proximoId} ? 'table-primary' : (${ag.consulta != null and ag.consulta.emConsulta and !ag.consulta.atendida} ? 'table-success')">
                     <td sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
                         <input class="form-check-input" type="checkbox" form="form-lote" name="ids" th:value="${ag.id}"
                                th:if="${ag.situacao.name() == 'AGENDADO' and !ag.confirmado}" th:aria-label="|Marcar ${ag.paciente.nome}|">
@@ -239,17 +250,33 @@
                         </div>
                         <!--/* Motivo do cancelamento */-->
                         <div class="small" th:if="${ag.motivoCancelamento != null}" th:text="|Motivo: ${ag.motivoCancelamento}|"></div>
-                        <!--/* Consulta realizada: o médico anota a observação na própria linha e conclui o atendimento. Todos podem abrir a consulta */-->
-                        <th:block th:if="${ag.consulta != null}">
-                            <form th:action="@{/consultas/update}" method="post" class="d-flex flex-wrap gap-1 mb-1" sec:authorize="hasRole('MEDICO')">
-                                <input type="hidden" name="id" th:value="${ag.consulta.id}">
-                                <input type="text" class="form-control form-control-sm w-auto flex-grow-1" name="observacao" maxlength="255"
-                                       th:value="${ag.consulta.observacao}" placeholder="Observação" aria-label="Observação da consulta">
-                                <button type="submit" class="btn btn-sm btn-outline-editar">Salvar</button>
-                                <button type="submit" class="btn btn-sm btn-consultas" th:unless="${ag.consulta.atendida}"
-                                        th:formaction="@{/consultas/atender/{id}(id=${ag.consulta.id})}">Concluir atendimento</button>
+                        <!--/* Consulta realizada (o paciente chegou): chamar para a consulta, anotar a observação e concluir. Todos podem abrir a consulta */-->
+                        <th:block th:if="${ag.consulta != null}" th:with="c=${ag.consulta}">
+                            <!--/* Chegou: o médico ou o secretário chama o paciente para a consulta (um paciente por médico) */-->
+                            <form th:action="@{/consultas/chamar/{id}(id=${c.id})}" method="post" class="mb-1 d-flex flex-wrap gap-2"
+                                  th:if="${!c.atendida and !c.emConsulta}" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+                                <button type="submit" class="btn btn-sm btn-primary">Chamar para consulta</button>
+                                <!--/* Também dá para concluir direto, sem passar por "Em consulta" (atendimento rápido) */-->
+                                <button type="submit" class="btn btn-sm btn-outline-primary" th:formaction="@{/consultas/atender/{id}(id=${c.id})}">✔ Concluir atendimento</button>
                             </form>
-                            <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/edit/{id}(id=${ag.consulta.id})}">Ver consulta</a>
+                            <!--/* Em consulta: a observação só pode ser editada aqui, pelo médico, e o atendimento é concluído por este botão */-->
+                            <form th:action="@{/consultas/update}" method="post" class="mb-2" th:if="${c.emConsulta and !c.atendida}" sec:authorize="hasRole('MEDICO')">
+                                <input type="hidden" name="id" th:value="${c.id}">
+                                <label class="form-label small mb-0" th:for="|obs-${c.id}|">Observação da consulta</label>
+                                <input type="text" class="form-control form-control-sm mb-1" name="observacao" maxlength="255" th:id="|obs-${c.id}|"
+                                       th:value="${c.observacao}" placeholder="Escreva a observação">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="submit" class="btn btn-sm btn-outline-editar">Salvar observação</button>
+                                    <button type="submit" class="btn btn-sm btn-primary" th:formaction="@{/consultas/atender/{id}(id=${c.id})}">✔ Concluir atendimento</button>
+                                </div>
+                            </form>
+                            <!--/* Secretário e administrador também concluem pela própria linha */-->
+                            <form th:action="@{/consultas/atender/{id}(id=${c.id})}" method="post" class="mb-1"
+                                  th:if="${c.emConsulta and !c.atendida}" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
+                                <button type="submit" class="btn btn-sm btn-primary">✔ Concluir atendimento</button>
+                            </form>
+                            <div class="small text-muted mb-1" th:if="${c.observacao != null and !(c.emConsulta and !c.atendida)}" th:text="|Obs.: ${c.observacao}|"></div>
+                            <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/edit/{id}(id=${c.id})}">Ver consulta</a>
                         </th:block>
                     </td>
                 </tr>

@@ -2,6 +2,7 @@ package br.edu.ifto.clinica.controller;
 
 import br.edu.ifto.clinica.model.entity.Agenda;
 import br.edu.ifto.clinica.model.entity.Agendamento;
+import br.edu.ifto.clinica.model.entity.Consulta;
 import br.edu.ifto.clinica.model.entity.Medico;
 import br.edu.ifto.clinica.model.entity.Paciente;
 import br.edu.ifto.clinica.model.repository.AgendaRepository;
@@ -100,7 +101,8 @@ public class HomeController {
 
         // Consultas que ainda podem ter retorno (até 30 dias depois, sem retorno marcado)
         model.addAttribute("retornosPendentes", pacienteRepository.findConsultasById(paciente.getId()).stream()
-                .filter(c -> c.isRetornoDisponivel()).toList());
+                .filter(c -> c.isRetornoDisponivel())
+                .sorted(Comparator.comparing(Consulta::getPrazoRetorno)).toList()); // Prazo mais próximo primeiro
 
         model.addAttribute("ultimoMedico", ultimoMedico);
         model.addAttribute("sugestao", livres.isEmpty() ? null : livres.get(0));
@@ -114,10 +116,10 @@ public class HomeController {
                              String busca, String ordem, String dir, int page, Integer tam, ModelMap model) {
         LocalDate data = (dia != null) ? dia : hoje;
         // Padrão: o médico vê quem já chegou e espera atendimento; a equipe vê as próximas consultas.
-        // Em um dia que já passou não há "próximas" nem "chegaram em espera", então mostra todas
-        String padrao = (medicoLogado != null) ? "chegaram" : "proximas";
-        String sit = situacao != null && List.of("proximas", "atrasados", "naoconfirmado", "chegaram", "atendidas", "faltou", "cancelados", "todos").contains(situacao) ? situacao : padrao;
-        if((sit.equals("proximas") || sit.equals("chegaram")) && data.isBefore(hoje) && situacao == null)
+        // "Próximas" = tudo o que ainda falta no dia (agendados, quem chegou e quem está em consulta). Em um dia que já passou mostra todas
+        String padrao = "proximas";
+        String sit = situacao != null && List.of("proximas", "atrasados", "naoconfirmado", "chegaram", "emconsulta", "atendidas", "faltou", "cancelados", "todos").contains(situacao) ? situacao : padrao;
+        if(sit.equals("proximas") && data.isBefore(hoje) && situacao == null)
             sit = "todos";
         final String filtro = sit;
         String col = ordem != null && List.of("hora", "medico", "paciente", "situacao").contains(ordem) ? ordem : "hora";
@@ -137,14 +139,22 @@ public class HomeController {
             base = base.stream().filter(a -> a.getPaciente().getNome().toLowerCase().contains(texto.toLowerCase())).toList();
 
         // Cartões de resumo (contam a lista base, sem o filtro de situação)
-        int proximas = 0, atrasados = 0, naoConfirmados = 0, chegaram = 0, atendidas = 0, faltaram = 0, cancelados = 0;
+        int proximas = 0, atrasados = 0, naoConfirmados = 0, chegaram = 0, emConsulta = 0, atendidas = 0, faltaram = 0, cancelados = 0;
         for(Agendamento a : base) {
             switch(a.getSituacao()) {
                 case AGENDADO -> {
-                    if(a.isJaComecou()) atrasados++; else proximas++;
+                    proximas++;
+                    if(a.isJaComecou()) atrasados++;
                     if(!a.isConfirmado()) naoConfirmados++;
                 }
-                case REALIZADO -> { if(a.getConsulta() != null && a.getConsulta().isAtendida()) atendidas++; else chegaram++; }
+                case REALIZADO -> {
+                    Consulta c = a.getConsulta();
+                    if(c != null && c.isAtendida()) atendidas++;
+                    else {
+                        proximas++; // Quem chegou ou está em consulta ainda faz parte do que falta no dia
+                        if(c != null && c.isEmConsulta()) emConsulta++; else chegaram++;
+                    }
+                }
                 case CANCELADO -> cancelados++;
                 case FALTOU -> faltaram++;
             }
@@ -160,10 +170,12 @@ public class HomeController {
                 }
 
         List<Agendamento> lista = new ArrayList<>(base.stream().filter(a -> switch(filtro) {
-            case "proximas" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isJaComecou();
+            case "proximas" -> a.getSituacao() == Agendamento.Situacao.AGENDADO
+                    || (a.getSituacao() == Agendamento.Situacao.REALIZADO && !(a.getConsulta() != null && a.getConsulta().isAtendida()));
             case "atrasados" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && a.isJaComecou();
             case "naoconfirmado" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isConfirmado();
-            case "chegaram" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && !(a.getConsulta() != null && a.getConsulta().isAtendida());
+            case "chegaram" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && !(a.getConsulta() != null && (a.getConsulta().isAtendida() || a.getConsulta().isEmConsulta()));
+            case "emconsulta" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && a.getConsulta() != null && a.getConsulta().isEmConsulta() && !a.getConsulta().isAtendida();
             case "atendidas" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && a.getConsulta() != null && a.getConsulta().isAtendida();
             case "faltou" -> a.getSituacao() == Agendamento.Situacao.FALTOU;
             case "cancelados" -> a.getSituacao() == Agendamento.Situacao.CANCELADO;
@@ -200,6 +212,7 @@ public class HomeController {
         model.addAttribute("atrasados", atrasados);
         model.addAttribute("naoConfirmados", naoConfirmados);
         model.addAttribute("chegaram", chegaram);
+        model.addAttribute("emConsulta", emConsulta);
         model.addAttribute("atendidas", atendidas);
         model.addAttribute("faltaram", faltaram);
         model.addAttribute("cancelados", cancelados);

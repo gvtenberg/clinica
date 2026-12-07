@@ -36,6 +36,17 @@ document.addEventListener('DOMContentLoaded', function () {
         sucesso(eventos);
     }
 
+    // Equipe: "Somente livres" esconde os horários agendados. O secretário e o administrador abrem assim (data-livres); o médico, em "Todos".
+    // O paciente nunca recebe horários agendados, então não tem os botões
+    let somenteLivres = div.dataset.livres === 'true';
+
+    function horarios(info, sucesso, falha) {
+        const url = '/agenda/eventos?' + filtros.toString() + '&start=' + encodeURIComponent(info.startStr) + '&end=' + encodeURIComponent(info.endStr);
+        fetch(url).then(r => r.json())
+            .then(lista => sucesso(somenteLivres ? lista.filter(e => e.situacao === 'DISPONIVEL') : lista))
+            .catch(falha);
+    }
+
     const calendario = new FullCalendar.Calendar(document.getElementById('calendario'), {
         locale: 'pt-br',
         initialView: 'dayGridMonth',
@@ -47,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
         allDaySlot: false,
         eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
         // Duas fontes de eventos: os horários (JSON do AgendaController) e os feriados (função acima)
-        eventSources: ['/agenda/eventos?' + filtros.toString(), feriadosDoPeriodo],
+        eventSources: [horarios, feriadosDoPeriodo],
 
         // Chamado sempre que o período da tela muda (setas, "hoje", troca de visão): guarda o primeiro dia
         // do período no campo escondido do filtro, no formato 2027-01-01 que o AgendaController lê
@@ -95,4 +106,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
     calendario.render();
+
+    // Botões Somente livres / Todos os horários (só existem para a equipe)
+    const botaoLivres = document.getElementById('ver-livres');
+    const botaoTodos = document.getElementById('ver-todos');
+    function marcaBotoes() {
+        if (!botaoLivres) return;
+        botaoLivres.classList.toggle('active', somenteLivres);
+        botaoTodos.classList.toggle('active', !somenteLivres);
+    }
+    if (botaoLivres) {
+        botaoLivres.addEventListener('click', function () { somenteLivres = true; marcaBotoes(); calendario.refetchEvents(); });
+        botaoTodos.addEventListener('click', function () { somenteLivres = false; marcaBotoes(); calendario.refetchEvents(); });
+        marcaBotoes();
+    }
 });

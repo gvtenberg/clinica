@@ -16,7 +16,7 @@
         <input type="hidden" name="remarcar" th:if="${remarcar != null}" th:value="${remarcar}">
         <input type="hidden" name="retorno" th:if="${retorno != null}" th:value="${retorno}">
         <div class="alert alert-info" th:if="${original != null}"
-             th:text="|Retorno da consulta de ${original.dataFormatada}: sem cobrança.|"></div>
+             th:text="|Retorno da consulta de ${original.dataFormatada}.|"></div>
 
         <div class="alert alert-info" th:if="${antigo != null}"
              th:text="|Remarcação: o agendamento de ${antigo.agenda.dataFormatada}, ${#temporals.format(antigo.agenda.horario, 'HH:mm')} será cancelado ao confirmar este.|"></div>

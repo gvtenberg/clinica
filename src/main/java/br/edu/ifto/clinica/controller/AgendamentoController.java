@@ -58,7 +58,7 @@ public class AgendamentoController {
      */
     @GetMapping("/form/{idAgenda}")
     public ModelAndView form(@PathVariable("idAgenda") Long idAgenda, @RequestParam(required = false) Long remarcar,
-                             @RequestParam(required = false) Long retorno,
+                             @RequestParam(required = false) Long retorno, @RequestParam(required = false) Long paciente,
                              @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Agenda agenda = agendaRepository.findById(idAgenda).orElse(null);
 
@@ -96,6 +96,10 @@ public class AgendamentoController {
                 model.addAttribute("original", original);
             }
         }
+
+        // Paciente recém-cadastrado pelo cadastro rápido (só a equipe escolhe o paciente): já vem selecionado
+        if(paciente != null && pacienteLogado == null && agendamento.getPaciente() == null)
+            agendamento.setPaciente(pacienteRepository.findById(paciente).orElse(null));
 
         model.addAttribute("agendamento", agendamento);
         return new ModelAndView("agendamentos/form", model);

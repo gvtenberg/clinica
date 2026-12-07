@@ -3,6 +3,7 @@ package br.edu.ifto.clinica.model.repository;
 import br.edu.ifto.clinica.model.entity.Consulta;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -24,4 +25,10 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
      */
     @Query("select c from Consulta c order by c.agendamento.agenda.data, c.agendamento.agenda.horario")
     List<Consulta> findTodas();
+
+    /**
+     * Consultas que um médico está atendendo agora (no máximo uma por dia)
+     */
+    @Query("select c from Consulta c where c.emConsulta = true and c.agendamento.agenda.medico.id = :idMedico")
+    List<Consulta> findEmConsulta(@Param("idMedico") Long idMedico);
 }

@@ -154,7 +154,57 @@ public class ConsultaController {
     }
 
     /**
-     * Conclui o atendimento: marca a consulta como atendida (sai de "Chegaram" e vai para "Atendidas" na página inicial)
+     * Chama o paciente que já chegou para a consulta (passa a "Em consulta"). Médico (os seus pacientes), secretário e administrador.
+     * Cada médico atende um paciente por vez: se já há outro em consulta, nada muda e a tela mostra um aviso com dois botões, que
+     * reenviam este mesmo pedido com anterior=concluir (conclui o atendimento do anterior) ou anterior=voltar (devolve o anterior para a espera)
+     */
+    @PostMapping("/chamar/{id}")
+    public ModelAndView chamar(@PathVariable("id") Long id, @RequestParam(required = false) String anterior,
+                               @RequestHeader(value = "Referer", required = false) String referer,
+                               @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        String destino = Redirecionamento.voltar(referer,
+                medicoRepository.findByLogin(usuarioLogado.getUsername()) != null ? "redirect:/consultas/minhas" : "redirect:/consultas/list");
+        Consulta consulta = consultaRepository.findById(id).orElse(null);
+        String erro = pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null ? "O paciente não chama pacientes" : verificaAcesso(consulta, usuarioLogado);
+
+        if(erro == null && (consulta.isAtendida() || consulta.isEmConsulta()))
+            erro = "Este paciente já foi chamado ou atendido";
+
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+            return new ModelAndView(destino);
+        }
+
+        // Outro paciente do mesmo médico em consulta hoje?
+        Consulta atual = null;
+        for(Consulta c : consultaRepository.findEmConsulta(consulta.getMedico().getId()))
+            if(!c.isAtendida() && c.getData().toLocalDate().equals(LocalDate.now()))
+                atual = c;
+
+        if(atual != null) {
+            if("concluir".equals(anterior)) {
+                atual.setAtendida(true);
+                atual.setEmConsulta(false);
+            } else if("voltar".equals(anterior)) {
+                atual.setEmConsulta(false);
+            } else {
+                attributes.addFlashAttribute("conflitoNovoId", consulta.getId());
+                attributes.addFlashAttribute("conflitoNovo", consulta.getPaciente().getNome());
+                attributes.addFlashAttribute("conflitoAtual", atual.getPaciente().getNome());
+                attributes.addFlashAttribute("conflitoMedico", consulta.getMedico().getNome());
+                return new ModelAndView(destino);
+            }
+            consultaRepository.save(atual);
+        }
+
+        consulta.setEmConsulta(true);
+        consultaRepository.save(consulta);
+        attributes.addFlashAttribute("sucesso", consulta.getPaciente().getNome() + " foi chamado(a) para a consulta");
+        return new ModelAndView(destino);
+    }
+
+    /**
+     * Conclui o atendimento (também direto de "Chegou", sem passar por "Em consulta"): marca a consulta como atendida (sai de "Chegaram" e vai para "Atendidas" na página inicial)
      * e grava a observação digitada junto. Só o médico da consulta e a equipe; o paciente não chega aqui
      */
     @PostMapping("/atender/{id}")
@@ -165,6 +215,9 @@ public class ConsultaController {
                 medicoRepository.findByLogin(usuarioLogado.getUsername()) != null ? "redirect:/consultas/minhas" : "redirect:/consultas/list");
         Consulta consulta = consultaRepository.findById(id).orElse(null);
         String erro = pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null ? "O paciente não conclui atendimentos" : verificaAcesso(consulta, usuarioLogado);
+
+        if(erro == null && consulta.isAtendida())
+            erro = "O atendimento deste paciente já foi concluído";
 
         if(erro == null && observacao != null && observacao.length() > 255)
             erro = "A observação deve ter no máximo 255 caracteres";
@@ -177,6 +230,7 @@ public class ConsultaController {
         if(observacao != null)
             consulta.setObservacao(observacao);
         consulta.setAtendida(true);
+        consulta.setEmConsulta(false);
         consultaRepository.save(consulta);
         attributes.addFlashAttribute("sucesso", "Atendimento de " + consulta.getPaciente().getNome() + " concluído");
         return new ModelAndView(destino);

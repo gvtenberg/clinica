@@ -1267,6 +1267,11 @@ INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
 UPDATE consulta SET atendida = true WHERE id_agendamento IN (SELECT a.id FROM agendamento a JOIN agenda g ON a.id_agenda = g.id WHERE g.data < CURRENT_DATE);
 UPDATE consulta SET atendida = true WHERE MOD(id, 2) = 0;
 
+-- Em consulta: um paciente por médico, hoje (o primeiro, entre os que chegaram e ainda não foram atendidos)
+UPDATE consulta SET em_consulta = true WHERE id IN (
+    SELECT MIN(c.id) FROM consulta c JOIN agendamento a ON c.id_agendamento = a.id JOIN agenda g ON a.id_agenda = g.id
+    WHERE g.data = CURRENT_DATE AND c.atendida = false GROUP BY g.id_medico);
+
 ALTER SEQUENCE pessoa_seq RESTART WITH 20;
 ALTER TABLE consulta ALTER COLUMN id RESTART WITH 181;
 ALTER TABLE agenda ALTER COLUMN id RESTART WITH 609;

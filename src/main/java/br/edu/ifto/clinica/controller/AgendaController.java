@@ -136,7 +136,7 @@ public class AgendaController {
                         paciente = ag.getPaciente().getNome();
                 }
 
-                Map<String, Object> e = evento(a, "Agendado: " + paciente, "#8a939b");
+                Map<String, Object> e = evento(a, "Agendado: " + paciente, "#4a6fa5");
                 e.put("paciente", paciente);
                 eventos.add(e);
             }

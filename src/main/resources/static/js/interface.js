@@ -84,12 +84,40 @@ document.addEventListener('DOMContentLoaded', function () {
     // e, quando o cadastro termina (a página muda para a lista de pacientes), avisa a página de fora para recarregar
     if (window.self !== window.top) {
         document.body.classList.add('embutido');
-        if (window.location.pathname === '/pacientes/list')
-            window.parent.postMessage('paciente-cadastrado', window.location.origin);
+        const novo = document.getElementById('novo-paciente'); // A lista de pacientes traz o id do paciente recém-cadastrado
+        if (window.location.pathname === '/pacientes/list' && novo !== null)
+            window.parent.postMessage({ tipo: 'paciente-cadastrado', id: novo.dataset.id }, window.location.origin);
     }
     window.addEventListener('message', function (evento) {
-        if (evento.origin === window.location.origin && evento.data === 'paciente-cadastrado')
-            window.location.reload();
+        if (evento.origin === window.location.origin && evento.data && evento.data.tipo === 'paciente-cadastrado') {
+            // Recarrega a página de fora já com o novo paciente escolhido (?paciente=id)
+            const endereco = new URL(window.location.href);
+            endereco.searchParams.set('paciente', evento.data.id);
+            window.location.href = endereco.toString();
+        }
+    });
+
+    // 9. Listas longas de avisos ou linhas: o elemento com data-recolhivel="N" mostra só os N primeiros filhos,
+    // e o link "Mostrar mais" / "Mostrar menos" mostra ou esconde o restante
+    document.querySelectorAll('[data-recolhivel]').forEach(function (container) {
+        const limite = parseInt(container.dataset.recolhivel, 10);
+        const itens = Array.from(container.children);
+        if (itens.length <= limite) return;
+
+        const extras = itens.slice(limite);
+        let aberto = false;
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'btn btn-link btn-sm p-0 mb-3';
+
+        function atualiza() {
+            extras.forEach(function (item) { item.classList.toggle('d-none', !aberto); });
+            link.textContent = aberto ? 'Mostrar menos' : 'Mostrar mais (' + extras.length + ')';
+            link.setAttribute('aria-expanded', aberto);
+        }
+        link.addEventListener('click', function () { aberto = !aberto; atualiza(); });
+        (container.tagName === 'TBODY' ? container.closest('table') : container).insertAdjacentElement('afterend', link);
+        atualiza();
     });
 
     // 7. Busca dentro de uma lista (select): o campo com data-filtra-lista="id-do-select" esconde as opções que não
