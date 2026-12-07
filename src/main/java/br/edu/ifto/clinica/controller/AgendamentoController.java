@@ -17,6 +17,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Agendamento, confirmação de presença e cancelamento.
@@ -118,7 +119,9 @@ public class AgendamentoController {
 
         agendaRepository.save(agenda);
         agendamentoRepository.save(agendamento);
-        attributes.addFlashAttribute("sucesso", "Agendamento de " + paciente.getNome() + " realizado com sucesso");
+        attributes.addFlashAttribute("sucesso", "Agendamento de " + paciente.getNome() + " realizado com sucesso.");
+        attributes.addFlashAttribute("acaoUrl", "/agendamentos/list");
+        attributes.addFlashAttribute("acaoTexto", "Ver agendamentos");
         return new ModelAndView("redirect:/agendamentos/list");
     }
 
@@ -146,7 +149,8 @@ public class AgendamentoController {
      * Registra que o paciente confirmou que irá à consulta ("eu vou"). Usa POST, como o cancelamento
      */
     @PostMapping("/confirmar/{id}")
-    public ModelAndView confirmar(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+    public ModelAndView confirmar(@PathVariable("id") Long id, @RequestHeader(value = "Referer", required = false) String referer,
+                                  @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
         Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
         String erro = verificaPermissao(agendamento, usuarioLogado);
 
@@ -158,7 +162,35 @@ public class AgendamentoController {
             attributes.addFlashAttribute("sucesso", "Presença confirmada");
         }
 
-        return new ModelAndView("redirect:/agendamentos/list");
+        return new ModelAndView(Redirecionamento.voltar(referer, "redirect:/agendamentos/list"));
+    }
+
+    /**
+     * Confirma vários agendamentos de uma vez (caixas marcadas na página inicial do secretário).
+     * Cada um passa pela mesma verificação de permissão do confirmar, e os que não puderem são contados à parte
+     */
+    @PostMapping("/confirmar-lote")
+    public ModelAndView confirmarLote(@RequestParam(value = "ids", required = false) List<Long> ids,
+                                      @RequestHeader(value = "Referer", required = false) String referer,
+                                      @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        int confirmados = 0;
+        if(ids != null) {
+            for(Long id : ids) {
+                Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
+                if(verificaPermissao(agendamento, usuarioLogado) == null) {
+                    agendamento.setConfirmado(true);
+                    agendamentoRepository.save(agendamento);
+                    confirmados++;
+                }
+            }
+        }
+
+        if(confirmados == 0)
+            attributes.addFlashAttribute("erro", "Marque pelo menos um agendamento para confirmar");
+        else
+            attributes.addFlashAttribute("sucesso", confirmados + " presença(s) confirmada(s)");
+
+        return new ModelAndView(Redirecionamento.voltar(referer, "redirect:/"));
     }
 
     /**
@@ -223,7 +255,7 @@ public class AgendamentoController {
                                @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
 
         // Volta para a página de onde veio o clique: lista de agendamentos ou home
-        String destino = (referer != null && referer.contains("/agendamentos")) ? "redirect:/agendamentos/list" : "redirect:/";
+        String destino = Redirecionamento.voltar(referer, "redirect:/");
 
         Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
 

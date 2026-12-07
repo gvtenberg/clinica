@@ -67,7 +67,7 @@ public class ConsultaController {
                                 @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
 
         // Volta para a página de onde veio o clique: lista de agendamentos ou home
-        String destino = (referer != null && referer.contains("/agendamentos")) ? "redirect:/agendamentos/list" : "redirect:/";
+        String destino = Redirecionamento.voltar(referer, "redirect:/");
 
         Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
         String erro = null;
@@ -129,7 +129,8 @@ public class ConsultaController {
      * O médico só altera as suas consultas (verificaAcesso), e o paciente não chega aqui (SecurityConfiguration)
      */
     @PostMapping("/update")
-    public ModelAndView update(Consulta dados, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+    public ModelAndView update(Consulta dados, @RequestHeader(value = "Referer", required = false) String referer,
+                               @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
         // Sem id (formulário alterado pelo F12, por exemplo), o findById daria erro 500. Com null, o verificaAcesso mostra a mensagem
         Consulta consulta;
 
@@ -158,6 +159,11 @@ public class ConsultaController {
         consulta.setObservacao(dados.getObservacao());
         consultaRepository.save(consulta);
         attributes.addFlashAttribute("sucesso", "Consulta do(a) Paciente '" + consulta.getPaciente().getNome() + "' atualizada com sucesso");
+
+        // Observação rápida feita na página inicial: volta para ela, com os mesmos filtros
+        String volta = Redirecionamento.voltar(referer, null);
+        if(volta != null)
+            return new ModelAndView(volta);
 
         // Paciente e médico voltam para a tela de minhas consultas
         if(pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null || medicoRepository.findByLogin(usuarioLogado.getUsername()) != null)

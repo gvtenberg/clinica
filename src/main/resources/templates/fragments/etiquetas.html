@@ -1,0 +1,10 @@
+<!--/* Etiquetas coloridas da situação de um agendamento (cada cor tem também texto, para quem não distingue cores).
+       Uso: <th:block th:replace="~{fragments/etiquetas :: situacao(${ag})}"></th:block>
+       "Não confirmado" aparece só em agendamentos ainda AGENDADO */-->
+<th:block th:fragment="situacao(ag)">
+    <span class="badge text-bg-primary" th:if="${ag.situacao.name() == 'AGENDADO'}">Agendado</span>
+    <span class="badge text-bg-success" th:if="${ag.situacao.name() == 'REALIZADO'}">Realizado</span>
+    <span class="badge text-bg-secondary" th:if="${ag.situacao.name() == 'CANCELADO'}">Cancelado</span>
+    <span class="badge text-bg-danger" th:if="${ag.situacao.name() == 'FALTOU'}">Faltou</span>
+    <span class="badge text-bg-warning" th:if="${ag.situacao.name() == 'AGENDADO' and !ag.confirmado}">Não confirmado</span>
+</th:block>

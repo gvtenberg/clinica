@@ -15,15 +15,21 @@
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item" sec:authorize="isAuthenticated()">
                         <a class="nav-link" th:classappend="${paginaAtual == 'agenda'} ? 'active'"
-                           th:aria-current="${paginaAtual == 'agenda'} ? 'page'" th:href="@{/agenda/list}">Horários</a>
+                           th:aria-current="${paginaAtual == 'agenda'} ? 'page'" th:href="@{/agenda/list}">
+                            <th:block sec:authorize="hasRole('MEDICO')">Minha agenda</th:block>
+                            <th:block sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Marcar consulta</th:block>
+                        </a>
                     </li>
                     <li class="nav-item" sec:authorize="isAuthenticated()">
                         <a class="nav-link" th:classappend="${paginaAtual == 'agendamentos'} ? 'active'"
-                           th:aria-current="${paginaAtual == 'agendamentos'} ? 'page'" th:href="@{/agendamentos/list}">Agendamentos</a>
+                           th:aria-current="${paginaAtual == 'agendamentos'} ? 'page'" th:href="@{/agendamentos/list}">
+                            <th:block sec:authorize="hasRole('PACIENTE')">Meus agendamentos</th:block>
+                            <th:block sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">Agendamentos</th:block>
+                        </a>
                     </li>
                     <li class="nav-item" sec:authorize="hasAnyRole('MEDICO', 'PACIENTE')">
                         <a class="nav-link" th:classappend="${paginaAtual == 'minhas'} ? 'active'"
-                           th:aria-current="${paginaAtual == 'minhas'} ? 'page'" th:href="@{/consultas/minhas}">Minhas consultas</a>
+                           th:aria-current="${paginaAtual == 'minhas'} ? 'page'" th:href="@{/consultas/minhas}">Histórico de consultas</a>
                     </li>
                     <li class="nav-item" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">
                         <a class="nav-link" th:classappend="${paginaAtual == 'consultas'} ? 'active'"

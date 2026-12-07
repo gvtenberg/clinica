@@ -1,0 +1,10 @@
+<!--/* Cabeçalho de coluna que ordena a Agenda do dia ao ser clicado (HomeController). O primeiro clique ordena
+       de forma crescente e o segundo, decrescente. Mantém dia, filtros e busca na URL */-->
+<th th:fragment="cab(coluna, titulo)" th:with="proxDir=${col == coluna and dirAtual == 'asc'} ? 'desc' : 'asc'"
+    th:attr="aria-sort=${col == coluna} ? (${dirAtual == 'asc'} ? 'ascending' : 'descending') : 'none'">
+    <a class="text-reset text-decoration-none"
+       th:href="@{/(dia=${data},situacao=${sit},medico=${medicoAtual},busca=${buscaAtual},ordem=${coluna},dir=${proxDir})}">
+        <th:block th:text="${titulo}"></th:block>
+        <span th:if="${col == coluna}" th:text="${dirAtual == 'asc'} ? '▲' : '▼'" aria-hidden="true"></span>
+    </a>
+</th>

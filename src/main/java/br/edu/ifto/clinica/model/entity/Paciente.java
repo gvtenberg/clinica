@@ -45,6 +45,19 @@ public class Paciente extends PessoaFisica implements Serializable {
     }
 
     /**
+     * @return quantas consultas o paciente já realizou. Zero significa primeira consulta
+     */
+    public int getConsultasRealizadas() {
+        int total = 0;
+        if (agendamentos == null)
+            return 0;
+        for (Agendamento a : agendamentos)
+            if (a.getSituacao() == Agendamento.Situacao.REALIZADO)
+                total++;
+        return total;
+    }
+
+    /**
      * @return descrição textual de todas as consultas do paciente.
      * Método previsto no diagrama de classes da atividade, mas ainda sem uso no sistema
      * getConsultas() nunca devolve null. Quando não há consultas, devolve uma lista vazia

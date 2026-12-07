@@ -44,6 +44,40 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // 4. Filtros que enviam sozinhos (form com data-auto-envio): selects e datas ao mudar, a busca depois de uma pausa na digitação
+    document.querySelectorAll('form[data-auto-envio]').forEach(function (formulario) {
+        let pausa;
+        formulario.querySelectorAll('select, input[type="date"]').forEach(function (campo) {
+            campo.addEventListener('change', function () { formulario.submit(); });
+        });
+        formulario.querySelectorAll('input[type="search"]').forEach(function (campo) {
+            campo.addEventListener('input', function () {
+                clearTimeout(pausa);
+                pausa = setTimeout(function () { formulario.submit(); }, 500);
+            });
+            // Depois de recarregar com a busca preenchida, o cursor volta para o fim do campo
+            if (campo.value !== '') {
+                campo.focus();
+                campo.setSelectionRange(campo.value.length, campo.value.length);
+            }
+        });
+    });
+
+    // 5. O atalho "/" leva o cursor para a busca de paciente (se a página tiver uma)
+    document.addEventListener('keydown', function (evento) {
+        const busca = document.getElementById('busca-paciente');
+        const alvo = evento.target.tagName;
+        if (evento.key === '/' && busca !== null && alvo !== 'INPUT' && alvo !== 'TEXTAREA' && alvo !== 'SELECT') {
+            evento.preventDefault();
+            busca.focus();
+        }
+    });
+
+    // 6. Formulários com data-foco: o cursor já começa no primeiro campo (o Enter envia, como em qualquer formulário)
+    const primeiro = document.querySelector('form[data-foco] input:not([type="hidden"]):not([readonly]):not([type="checkbox"]), form[data-foco] select');
+    if (primeiro !== null && document.activeElement === document.body)
+        primeiro.focus();
+
     // 3. Clique duplo. O evento submit só acontece depois que o navegador aceitou os campos (required etc.)
     document.querySelectorAll('form').forEach(function (formulario) {
         formulario.addEventListener('submit', function () {

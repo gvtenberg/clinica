@@ -8,7 +8,7 @@
 <main class="container-md">
     <h1 th:text="${medico.id == null} ? 'Cadastrar médico' : 'Editar médico'"></h1>
 
-    <form th:action="${medico.id == null} ? @{/medicos/save} : @{/medicos/update}" th:object="${medico}" method="post">
+    <form data-foco th:action="${medico.id == null} ? @{/medicos/save} : @{/medicos/update}" th:object="${medico}" method="post">
         <div th:replace="~{fragments/campos :: erros}"></div>
 
         <input type="hidden" th:field="*{id}">

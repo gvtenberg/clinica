@@ -8,7 +8,7 @@
 <main class="container-md">
     <h1>Agendar consulta</h1>
 
-    <form th:action="@{/agendamentos/save}" th:object="${agendamento}" method="post">
+    <form data-foco th:action="@{/agendamentos/save}" th:object="${agendamento}" method="post">
         <div th:replace="~{fragments/campos :: erros}"></div>
 
         <!--/* O id do horário escolhido vai em um campo escondido, e os dados do horário aparecem só para leitura */-->

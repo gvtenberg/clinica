@@ -9,6 +9,8 @@
 
     <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="status">
         <th:block th:text="${sucesso}"></th:block>
+        <!--/* Link de ação opcional (flash acaoUrl e acaoTexto), por exemplo "Ver agendamentos" */-->
+        <a th:if="${acaoUrl}" class="alert-link ms-2" th:href="@{${acaoUrl}}" th:text="${acaoTexto}"></a>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
     </div>
 </th:block>

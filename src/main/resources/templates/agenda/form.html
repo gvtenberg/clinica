@@ -17,7 +17,7 @@
         </ul>
     </div>
 
-    <form th:action="@{/agenda/gerar}" method="post">
+    <form data-foco th:action="@{/agenda/gerar}" method="post">
         <div class="row">
             <!--/* Secretário e administrador escolhem o médico */-->
             <div class="col-md-6 mb-3" th:if="${medicos != null}">

@@ -69,6 +69,13 @@ public abstract class Pessoa {
         this.id = id;
     }
 
+    /**
+     * @return só os números do telefone, para o link do WhatsApp (https://wa.me/55...)
+     */
+    public String getTelefoneNumeros() {
+        return telefone == null ? "" : telefone.replaceAll("\\D", "");
+    }
+
     public String getTelefone() {
         return telefone;
     }
