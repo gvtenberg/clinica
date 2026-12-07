@@ -44,7 +44,65 @@ public class Consulta implements Serializable {
 
     private String observacao;
 
+    /**
+     * false enquanto o paciente espera (chegou, mas o médico ainda não atendeu); o médico marca true ao concluir o atendimento.
+     * O ColumnDefault faz as consultas inseridas sem este campo (import.sql) começarem com false
+     */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean atendida;
+
+    /**
+     * Agendamentos marcados como retorno desta consulta (os cancelados também ficam na lista)
+     */
+    @OneToMany(mappedBy = "retornoDe")
+    private java.util.List<Agendamento> retornos;
+
     public Consulta() {}
+
+    public boolean isAtendida() {
+        return atendida;
+    }
+
+    public void setAtendida(boolean atendida) {
+        this.atendida = atendida;
+    }
+
+    /**
+     * @return o agendamento de retorno que ainda vale (não cancelado), ou null se nenhum foi marcado
+     */
+    public Agendamento getRetornoAgendado() {
+        if(retornos == null)
+            return null;
+        for(Agendamento a : retornos)
+            if(a.getSituacao() != Agendamento.Situacao.CANCELADO)
+                return a;
+        return null;
+    }
+
+    /**
+     * @return último dia para marcar o retorno: 30 dias depois da consulta
+     */
+    public java.time.LocalDate getPrazoRetorno() {
+        return getData().toLocalDate().plusDays(30);
+    }
+
+    /**
+     * @return true se ainda dá para marcar o retorno: a consulta não é um retorno, está no prazo
+     * de 30 dias e não tem retorno marcado
+     */
+    public boolean isRetornoDisponivel() {
+        return agendamento.getRetornoDe() == null && getRetornoAgendado() == null
+                && !java.time.LocalDate.now().isAfter(getPrazoRetorno());
+    }
+
+    /**
+     * @return true se a consulta pode ter retorno, mas o prazo de 30 dias já acabou sem retorno marcado
+     */
+    public boolean isPrazoRetornoEncerrado() {
+        return agendamento.getRetornoDe() == null && getRetornoAgendado() == null
+                && java.time.LocalDate.now().isAfter(getPrazoRetorno());
+    }
 
     /**
      * @return descrição textual da consulta, reunindo paciente, data, médico, valor e observação.

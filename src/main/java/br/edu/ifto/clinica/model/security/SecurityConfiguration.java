@@ -58,7 +58,7 @@ public class SecurityConfiguration {
                         // A consulta é aberta por todos os perfis (o paciente e o médico só as suas, conferido no ConsultaController).
                         // A observação é escrita pelo médico (nas suas), pelo secretário e pelo administrador
                         .requestMatchers("/consultas/edit/**").hasAnyRole("PACIENTE", "MEDICO", "SECRETARIO", "ADMIN")
-                        .requestMatchers("/consultas/update").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+                        .requestMatchers("/consultas/update", "/consultas/atender/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
 
                         // O médico também abre a página de um paciente (dados e todas as consultas, inclusive com outros médicos),
                         // mas só dos seus pacientes, conferido no ConsultaController
@@ -88,6 +88,7 @@ public class SecurityConfiguration {
                         .defaultSuccessUrl("/") // Sem o "true", volta para a página que o usuário tentou acessar antes do login
                         .permitAll() // A página de login é acessível sem autenticação
                 )
+                .headers(h -> h.frameOptions(f -> f.sameOrigin())) // Só páginas do próprio sistema podem abrir outra em um iframe (cadastro rápido de paciente)
                 .httpBasic(withDefaults()) // Autenticação básica (usuário e senha no cabeçalho HTTP)
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")

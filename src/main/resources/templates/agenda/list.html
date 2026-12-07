@@ -32,6 +32,7 @@
         </div>
         <noscript><div class="col-12"><button type="submit" class="btn btn-primary">Filtrar</button></div></noscript> <!--/* Os filtros enviam sozinhos (interface.js); o botão só aparece sem JavaScript */-->
         <input type="hidden" name="remarcar" th:if="${remarcar != null}" th:value="${remarcar}">
+        <input type="hidden" name="retorno" th:if="${retorno != null}" th:value="${retorno}">
         <!--/* Mês que está na tela: o agenda-calendario.js preenche ao trocar de mês, e o filtro volta para ele */-->
         <input type="hidden" id="filtro-data" name="data">
     </form>
@@ -40,6 +41,16 @@
     <div class="alert alert-info" th:if="${remarcar != null}">
         <strong>Remarcando um agendamento.</strong> Escolha o novo horário no calendário; o anterior será cancelado (motivo "Remarcado") ao confirmar.
         <a class="alert-link ms-2" th:href="@{/agendamentos/list}">Desistir</a>
+    </div>
+
+    <div class="alert alert-info" th:if="${retorno != null}">
+        <strong>Agendando um retorno.</strong> Escolha um horário livre do mesmo médico; o retorno não é cobrado.
+        <a class="alert-link ms-2" th:href="@{/agendamentos/list}">Desistir</a>
+    </div>
+
+    <!--/* Aviso quando o período mostrado não tem horário livre (o agenda-calendario.js mostra e esconde) */-->
+    <div class="alert alert-warning d-none" id="aviso-sem-livres" role="status">
+        Nenhum horário livre neste período. Mude de mês ou de semana, ou escolha outro médico ou outra especialidade.
     </div>
 
     <!--/* Legenda das cores. A equipe vê também os horários agendados */-->
@@ -52,7 +63,7 @@
 
     <!--/* O FullCalendar desenha o calendário dentro desta div. Os atributos data- levam a data e os filtros para o agenda-calendario.js
          (o Thymeleaf não escreve o atributo quando o valor é nulo) */-->
-    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}" th:data-remarcar="${remarcar}"></div>
+    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}" th:data-remarcar="${remarcar}" th:data-retorno="${retorno}"></div>
 
     <!--/* Janela (modal do Bootstrap) com os detalhes do horário clicado. O JavaScript preenche os textos e os endereços */-->
     <div class="modal fade" id="detalhes" tabindex="-1" aria-labelledby="detalhes-titulo" aria-hidden="true">
@@ -78,6 +89,7 @@
                     <form class="detalhe-livre" id="form-agendar" th:action="@{/agendamentos/save}" method="post" sec:authorize="hasRole('PACIENTE')">
                         <input type="hidden" name="agenda.id" id="agendar-agenda-id">
                         <input type="hidden" name="remarcar" th:if="${remarcar != null}" th:value="${remarcar}">
+                        <input type="hidden" name="retorno" th:if="${retorno != null}" th:value="${retorno}">
                         <button type="submit" class="btn btn-primary">Confirmar agendamento</button>
                     </form>
                     <a class="btn btn-primary detalhe-livre" id="botao-agendar" href="#"

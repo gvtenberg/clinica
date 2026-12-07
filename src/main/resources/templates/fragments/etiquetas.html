@@ -1,10 +1,14 @@
-<!--/* Etiquetas coloridas da situação de um agendamento (cada cor tem também texto, para quem não distingue cores).
+<!--/* Etiquetas coloridas de um agendamento (cada cor tem também texto, para quem não distingue cores).
        Uso: <th:block th:replace="~{fragments/etiquetas :: situacao(${ag})}"></th:block>
-       "Não confirmado" aparece só em agendamentos ainda AGENDADO */-->
+       "Não confirmado" aparece só em agendamentos ainda AGENDADO. REALIZADO é "Chegou" (espera o médico) até o atendimento ser concluído ("Atendido").
+       "Retorno" aparece quando o agendamento é o retorno de outra consulta */-->
 <th:block th:fragment="situacao(ag)">
     <span class="badge text-bg-primary" th:if="${ag.situacao.name() == 'AGENDADO'}">Agendado</span>
-    <span class="badge text-bg-success" th:if="${ag.situacao.name() == 'REALIZADO'}">Realizado</span>
+    <span class="badge text-bg-info" th:if="${ag.situacao.name() == 'REALIZADO' and !(ag.consulta != null and ag.consulta.atendida)}">Chegou</span>
+    <span class="badge text-bg-success" th:if="${ag.situacao.name() == 'REALIZADO' and ag.consulta != null and ag.consulta.atendida}">Atendido</span>
     <span class="badge text-bg-secondary" th:if="${ag.situacao.name() == 'CANCELADO'}">Cancelado</span>
     <span class="badge text-bg-danger" th:if="${ag.situacao.name() == 'FALTOU'}">Faltou</span>
     <span class="badge text-bg-warning" th:if="${ag.situacao.name() == 'AGENDADO' and !ag.confirmado}">Não confirmado</span>
+    <span class="badge badge-retorno" th:if="${ag.retornoDe != null}"
+          th:title="|Retorno da consulta de ${ag.retornoDe.dataFormatada}|">Retorno</span>
 </th:block>

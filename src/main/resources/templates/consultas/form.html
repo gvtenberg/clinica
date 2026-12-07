@@ -1,46 +1,90 @@
 <!DOCTYPE html>
-<!--/* Dados de uma consulta (ConsultaController). O médico, o secretário e o administrador alteram a observação; o paciente só vê */-->
+<!--/* Tela da consulta: resumo da consulta (paciente, médico, data, valor, situação, retorno) e a observação (ConsultaController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head :: head('Consulta')}"></head>
 
 <body>
 <main class="container-md">
-    <h1>Consulta</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h1 class="mb-0">Consulta</h1>
+        <th:block th:replace="~{fragments/etiquetas :: situacao(${consulta.agendamento})}"></th:block>
+    </div>
 
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
     <!--/* Paciente, médico, data e valor vêm do agendamento e são apenas exibidos. Só a observação é enviada */-->
-    <dl class="row">
-        <dt class="col-sm-2">Paciente</dt>
-        <dd class="col-sm-10" th:text="${consulta.paciente.nome}"></dd>
-        <dt class="col-sm-2">Médico</dt>
-        <dd class="col-sm-10" th:text="|Dr.(a) ${consulta.medico.nome}|"></dd>
-        <dt class="col-sm-2">Data e hora</dt>
-        <dd class="col-sm-10" th:text="|${consulta.dataFormatada} às ${#temporals.format(consulta.data, 'HH:mm')}|"></dd>
-        <dt class="col-sm-2">Valor (R$)</dt>
-        <dd class="col-sm-10" th:text="${#numbers.formatDecimal(consulta.valor, 1, 'POINT', 2, 'COMMA')}"></dd>
-        <th:block sec:authorize="hasRole('PACIENTE')">
-            <dt class="col-sm-2">Observação</dt>
-            <dd class="col-sm-10" th:text="${consulta.observacao ?: '-'}"></dd>
-        </th:block>
-    </dl>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-muted">Paciente</h2>
+                    <p class="fs-5 mb-1"><a th:href="@{/consultas/paciente/{id}(id=${consulta.paciente.id})}" th:text="${consulta.paciente.nome}"
+                                             sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"></a>
+                        <th:block sec:authorize="hasRole('PACIENTE')" th:text="${consulta.paciente.nome}"></th:block></p>
+                    <div class="small" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+                        <th:block th:replace="~{fragments/telefone :: telefone(${consulta.paciente})}"></th:block>
+                    </div>
+                    <span class="badge text-bg-danger mt-1" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')"
+                          th:if="${consulta.paciente.faltas > 0}" th:text="|Faltas: ${consulta.paciente.faltas}|"></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-muted">Atendimento</h2>
+                    <p class="fs-5 mb-1" th:text="|Dr.(a) ${consulta.medico.nome}|"></p>
+                    <div th:text="|${consulta.dataFormatada} às ${#temporals.format(consulta.data, 'HH:mm')}|"></div>
+                    <div>Valor: <strong th:text="|R$ ${#numbers.formatDecimal(consulta.valor, 1, 'POINT', 2, 'COMMA')}|"></strong>
+                        <span class="small text-muted" th:if="${consulta.agendamento.retornoDe != null}">(retorno, sem cobrança)</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <form th:action="@{/consultas/update}" th:object="${consulta}" method="post" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
+    <!--/* Retorno: esta consulta é o retorno de outra, ou tem retorno marcado, ou ainda pode ter (até 30 dias depois) */-->
+    <div class="alert alert-light border" th:if="${consulta.agendamento.retornoDe != null}">
+        <span class="badge badge-retorno">Retorno</span>
+        Retorno da consulta de <strong th:text="${consulta.agendamento.retornoDe.dataFormatada}"></strong>
+        com Dr.(a) <span th:text="${consulta.agendamento.retornoDe.medico.nome}"></span>.
+    </div>
+    <div class="alert alert-light border" th:if="${consulta.retornoAgendado != null}">
+        <span class="badge badge-retorno">Retorno</span>
+        Retorno marcado para <strong th:text="|${consulta.retornoAgendado.agenda.dataFormatada}, ${#temporals.format(consulta.retornoAgendado.agenda.horario, 'HH:mm')}|"></strong>.
+    </div>
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" th:if="${consulta.retornoDisponivel}">
+        <span th:text="|O retorno pode ser marcado até ${#temporals.format(consulta.prazoRetorno, 'dd/MM/yyyy')}.|"></span>
+        <a class="btn btn-sm btn-primary" sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')"
+           th:href="@{/agenda/list(medico=${consulta.medico.id},retorno=${consulta.id})}">Agendar retorno</a>
+    </div>
+
+    <!--/* Paciente só lê a observação */-->
+    <div class="card mb-3" sec:authorize="hasRole('PACIENTE')">
+        <div class="card-body"><h2 class="h6 text-muted">Observação</h2><p class="mb-0" th:text="${consulta.observacao ?: 'Sem observação.'}"></p></div>
+    </div>
+
+    <form th:action="@{/consultas/update}" th:object="${consulta}" method="post" sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')" data-foco>
         <input type="hidden" th:field="*{id}">
 
         <div class="mb-3">
             <label class="form-label" for="observacao">Observação:</label>
-            <input class="form-control" id="observacao" type="text" th:field="*{observacao}" maxlength="255" placeholder="Observação">
+            <input class="form-control" id="observacao" type="text" th:field="*{observacao}" maxlength="255" placeholder="Observação do atendimento">
         </div>
 
-        <button class="btn btn-primary" type="submit">Salvar alterações</button>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="submit">Salvar alterações</button>
+            <!--/* Concluir atendimento: grava a observação e marca como atendida (médico da consulta e equipe) */-->
+            <button class="btn btn-consultas" type="submit" th:unless="${consulta.atendida}"
+                    th:formaction="@{/consultas/atender/{id}(id=${consulta.id})}">Concluir atendimento</button>
+            <!--/* O paciente e o médico voltam para as suas consultas; o secretário e o administrador, para a lista de todas */-->
+            <a class="btn btn-outline-secondary" sec:authorize="hasRole('MEDICO')" th:href="@{/consultas/minhas}">Voltar</a>
+            <a class="btn btn-outline-secondary" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" th:href="@{/consultas/list}">Voltar</a>
+        </div>
     </form>
 
-    <!--/* O paciente e o médico voltam para as suas consultas; o secretário e o administrador, para a lista de todas */-->
-    <div class="mt-3">
-        <a class="btn btn-outline-secondary" sec:authorize="hasAnyRole('PACIENTE', 'MEDICO')" th:href="@{/consultas/minhas}">Voltar</a>
-        <a class="btn btn-outline-secondary" sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')" th:href="@{/consultas/list}">Voltar</a>
+    <div class="mt-3" sec:authorize="hasRole('PACIENTE')">
+        <a class="btn btn-outline-secondary" th:href="@{/consultas/minhas}">Voltar</a>
     </div>
 </main>
 </body>

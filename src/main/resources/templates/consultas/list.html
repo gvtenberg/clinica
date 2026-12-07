@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--/* Lista de todas as consultas (ConsultaController) */-->
+<!--/* Lista de todas as consultas, da mais recente para a mais antiga, com filtros (ConsultaController) */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head :: head('Consultas')}"></head>
@@ -10,6 +10,32 @@
 
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
+    <!--/* Filtros que enviam sozinhos (interface.js, data-auto-envio) */-->
+    <form method="get" th:action="@{/consultas/list}" class="row g-2 mb-3" data-auto-envio>
+        <input type="hidden" name="tam" th:value="${tam}">
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-0" for="filtro-periodo">Período</label>
+            <select class="form-select" id="filtro-periodo" name="periodo">
+                <option value="todas">Todas</option>
+                <option value="hoje" th:selected="${periodo == 'hoje'}">Hoje</option>
+                <option value="7" th:selected="${periodo == '7'}">Últimos 7 dias</option>
+                <option value="30" th:selected="${periodo == '30'}">Últimos 30 dias</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4">
+            <label class="form-label small mb-0" for="filtro-medico">Médico</label>
+            <select class="form-select" id="filtro-medico" name="medico">
+                <option value="">Todos os médicos</option>
+                <option th:each="m : ${medicos}" th:value="${m.id}" th:text="|Dr.(a) ${m.nome}|"
+                        th:selected="${medicoAtual != null and medicoAtual == m.id}"></option>
+            </select>
+        </div>
+        <div class="col-12 col-md">
+            <label class="form-label small mb-0" for="busca-paciente">Paciente</label>
+            <input type="search" class="form-control" id="busca-paciente" name="busca" th:value="${buscaAtual}" placeholder="Nome do paciente" autocomplete="off">
+        </div>
+    </form>
+
     <div class="table-responsive" th:unless="${#lists.isEmpty(consultas)}">
         <table class="table table-striped table-hover align-middle">
             <thead>
@@ -17,6 +43,7 @@
                 <th>Data e hora</th>
                 <th>Paciente</th>
                 <th>Médico</th>
+                <th>Situação</th>
                 <th>Observação</th>
                 <th>Valor (R$)</th>
                 <th>Ações</th>
@@ -24,16 +51,27 @@
             </thead>
             <tr th:each="c : ${consultas}">
                 <td th:text="|${c.dataFormatada} às ${#temporals.format(c.data, 'HH:mm')}|"></td> <!--/* Mostra, por exemplo, 25/ago/2026 às 19:30 */-->
-                <td> <a th:href="@{/consultas/paciente/{id}(id=${c.paciente.id})}" th:text="${c.paciente.nome}"
-                        th:title="'Ver Consultas do(a) Paciente \'' + ${c.paciente.nome} + '\''"></a></td>
+                <td>
+                    <a th:href="@{/consultas/paciente/{id}(id=${c.paciente.id})}" th:text="${c.paciente.nome}"
+                       th:title="'Ver Consultas do(a) Paciente \'' + ${c.paciente.nome} + '\''"></a>
+                    <div class="small"><th:block th:replace="~{fragments/telefone :: telefone(${c.paciente})}"></th:block></div>
+                </td>
                 <td> <a th:href="@{/consultas/medico/{id}(id=${c.medico.id})}" th:text="|Dr.(a) ${c.medico.nome}|"
                         th:title="'Ver Consultas do(a) Dr.(a) \'' + ${c.medico.nome} + '\''"></a></td>
+                <td>
+                    <th:block th:replace="~{fragments/etiquetas :: situacao(${c.agendamento})}"></th:block>
+                    <!--/* Retorno desta consulta: marcado, ou botão para marcar (até 30 dias depois) */-->
+                    <div class="small mt-1" th:if="${c.retornoAgendado != null}"
+                         th:text="|Retorno em ${c.retornoAgendado.agenda.dataFormatada}|"></div>
+                    <a class="btn btn-sm btn-outline-primary mt-1" th:if="${c.retornoDisponivel}"
+                       th:href="@{/agenda/list(medico=${c.medico.id},retorno=${c.id})}">Agendar retorno</a>
+                    <div class="small text-muted mt-1" th:if="${c.prazoRetornoEncerrado}">Prazo de retorno encerrado</div>
+                </td>
                 <td th:text="${c.observacao}"></td>
                 <td th:text="${#numbers.formatDecimal(c.valor, 1, 'POINT', 2, 'COMMA')}" class="numero"></td>
                 <td>
                     <div class="d-flex align-items-start gap-2">
-                        <a class="btn btn-sm btn-outline-editar" th:href="@{/consultas/edit/{id}(id=${c.id})}">Editar</a>
-                        <!--/* Somente o administrador exclui consultas */-->
+                        <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/edit/{id}(id=${c.id})}">Ver consulta</a>
                         <form th:action="@{/consultas/remove/{id}(id=${c.id})}" method="post" sec:authorize="hasRole('ADMIN')">
                             <button type="submit" class="btn btn-sm btn-outline-excluir"
                                     th:data-confirmar="|Excluir a consulta de ${c.paciente.nome} em ${c.dataFormatada}? O agendamento volta para AGENDADO.|">Excluir</button>
@@ -41,22 +79,23 @@
                     </div>
                 </td>
             </tr>
-
-            <!--/* Totais: #lists.size conta as consultas, e consultas.![valor] monta a lista dos valores que o #aggregates.sum soma */-->
+            <!--/* Totais de todas as consultas do filtro (e não só as da página) */-->
             <tfoot>
             <tr class="fw-bold">
-                <td colspan="4" th:text="|Total: ${#lists.size(consultas)} consulta(s)|"></td>
-                <td class="numero" th:text="${#numbers.formatDecimal(#aggregates.sum(consultas.![valor]), 1, 'POINT', 2, 'COMMA')}"></td>
+                <td colspan="5" th:text="|Total: ${pagina.total} consulta(s)|"></td>
+                <td class="numero" th:text="${#numbers.formatDecimal(somaValores, 1, 'POINT', 2, 'COMMA')}"></td>
                 <td></td>
             </tr>
             </tfoot>
         </table>
     </div>
-    <p th:if="${#lists.isEmpty(consultas)}">
-        Nenhuma consulta registrada. A consulta é criada quando a chegada do paciente é registrada em
-        <a th:href="@{/agendamentos/list}">Agendamentos</a>.
-    </p>
+
     <th:block th:replace="~{fragments/paginacao :: paginacao}"></th:block>
+
+    <div class="alert alert-light border" th:if="${#lists.isEmpty(consultas)}">
+        <th:block th:text="${filtrado} ? 'Nenhuma consulta com estes filtros.' : 'Nenhuma consulta registrada.'"></th:block>
+        <a th:if="${filtrado}" th:href="@{/consultas/list}">Limpar filtros</a>
+    </div>
 </main>
 </body>
 </html>

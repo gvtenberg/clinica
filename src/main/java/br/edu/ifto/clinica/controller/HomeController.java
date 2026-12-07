@@ -28,7 +28,7 @@ import java.util.List;
  * Página inicial de cada perfil.
  * O paciente vê o próximo agendamento em destaque, os seguintes e uma sugestão de horário livre.
  * O médico (só os seus) e o secretário (todos os médicos) veem a Agenda do dia, com navegação de dia,
- * filtros (situação, médico, paciente) e ordenação por coluna. Tudo vem pela URL, e os cancelados não aparecem
+ * filtros (situação, médico, paciente) e ordenação por coluna. Tudo vem pela URL
  */
 @Controller
 public class HomeController {
@@ -53,7 +53,9 @@ public class HomeController {
                              @RequestParam(required = false) Long medico,
                              @RequestParam(required = false) String busca,
                              @RequestParam(required = false) String ordem,
-                             @RequestParam(required = false) String dir) {
+                             @RequestParam(required = false) String dir,
+                             @RequestParam(defaultValue = "0") int page,
+                             @RequestParam(required = false) Integer tam) {
         LocalDate hoje = LocalDate.now();
         Paciente pacienteLogado = pacienteRepository.findByLogin(usuarioLogado.getUsername());
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
@@ -61,7 +63,7 @@ public class HomeController {
         if(pacienteLogado != null)
             homeDoPaciente(pacienteLogado, hoje, model);
         else
-            agendaDoDia(medicoLogado, hoje, dia, situacao, medico, busca, ordem, dir, model);
+            agendaDoDia(medicoLogado, hoje, dia, situacao, medico, busca, ordem, dir, page, tam, model);
 
         return new ModelAndView("home", model);
     }
@@ -96,6 +98,10 @@ public class HomeController {
             livres = agendaRepository.findLivresDoPeriodo(Agenda.Situacao.DISPONIVEL, null, null,
                     hoje, hoje.plusDays(60), hoje, LocalTime.now());
 
+        // Consultas que ainda podem ter retorno (até 30 dias depois, sem retorno marcado)
+        model.addAttribute("retornosPendentes", pacienteRepository.findConsultasById(paciente.getId()).stream()
+                .filter(c -> c.isRetornoDisponivel()).toList());
+
         model.addAttribute("ultimoMedico", ultimoMedico);
         model.addAttribute("sugestao", livres.isEmpty() ? null : livres.get(0));
     }
@@ -105,11 +111,13 @@ public class HomeController {
      * depois vem o filtro de situação (cartão clicado) e a ordenação. O servidor confere cada parâmetro
      */
     private void agendaDoDia(Medico medicoLogado, LocalDate hoje, LocalDate dia, String situacao, Long medico,
-                             String busca, String ordem, String dir, ModelMap model) {
+                             String busca, String ordem, String dir, int page, Integer tam, ModelMap model) {
         LocalDate data = (dia != null) ? dia : hoje;
-        // Padrão: as próximas consultas. Em um dia que já passou não há "próximas", então mostra todas
-        String sit = situacao != null && List.of("proximas", "atrasados", "naoconfirmado", "realizado", "faltou", "todos").contains(situacao) ? situacao : "proximas";
-        if(sit.equals("proximas") && data.isBefore(hoje))
+        // Padrão: o médico vê quem já chegou e espera atendimento; a equipe vê as próximas consultas.
+        // Em um dia que já passou não há "próximas" nem "chegaram em espera", então mostra todas
+        String padrao = (medicoLogado != null) ? "chegaram" : "proximas";
+        String sit = situacao != null && List.of("proximas", "atrasados", "naoconfirmado", "chegaram", "atendidas", "faltou", "cancelados", "todos").contains(situacao) ? situacao : padrao;
+        if((sit.equals("proximas") || sit.equals("chegaram")) && data.isBefore(hoje) && situacao == null)
             sit = "todos";
         final String filtro = sit;
         String col = ordem != null && List.of("hora", "medico", "paciente", "situacao").contains(ordem) ? ordem : "hora";
@@ -118,10 +126,9 @@ public class HomeController {
 
         List<Agendamento> base;
         if(medicoLogado != null) {
-            base = agendamentoRepository.findByAgendaMedicoIdAndAgendaDataAndSituacaoNotOrderByAgendaHorario(
-                    medicoLogado.getId(), data, Agendamento.Situacao.CANCELADO);
+            base = agendamentoRepository.findByAgendaMedicoIdAndAgendaDataOrderByAgendaHorario(medicoLogado.getId(), data);
         } else {
-            base = agendamentoRepository.findByAgendaDataAndSituacaoNotOrderByAgendaHorario(data, Agendamento.Situacao.CANCELADO);
+            base = agendamentoRepository.findByAgendaDataOrderByAgendaHorario(data);
             if(medico != null)
                 base = base.stream().filter(a -> a.getAgenda().getMedico().getId().equals(medico)).toList();
             model.addAttribute("medicos", medicoRepository.findAll());
@@ -130,16 +137,16 @@ public class HomeController {
             base = base.stream().filter(a -> a.getPaciente().getNome().toLowerCase().contains(texto.toLowerCase())).toList();
 
         // Cartões de resumo (contam a lista base, sem o filtro de situação)
-        int proximas = 0, atrasados = 0, naoConfirmados = 0, chegaram = 0, faltaram = 0;
+        int proximas = 0, atrasados = 0, naoConfirmados = 0, chegaram = 0, atendidas = 0, faltaram = 0, cancelados = 0;
         for(Agendamento a : base) {
             switch(a.getSituacao()) {
                 case AGENDADO -> {
                     if(a.isJaComecou()) atrasados++; else proximas++;
                     if(!a.isConfirmado()) naoConfirmados++;
                 }
-                case REALIZADO -> chegaram++;
+                case REALIZADO -> { if(a.getConsulta() != null && a.getConsulta().isAtendida()) atendidas++; else chegaram++; }
+                case CANCELADO -> cancelados++;
                 case FALTOU -> faltaram++;
-                default -> { }
             }
         }
 
@@ -156,8 +163,10 @@ public class HomeController {
             case "proximas" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isJaComecou();
             case "atrasados" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && a.isJaComecou();
             case "naoconfirmado" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isConfirmado();
-            case "realizado" -> a.getSituacao() == Agendamento.Situacao.REALIZADO;
+            case "chegaram" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && !(a.getConsulta() != null && a.getConsulta().isAtendida());
+            case "atendidas" -> a.getSituacao() == Agendamento.Situacao.REALIZADO && a.getConsulta() != null && a.getConsulta().isAtendida();
             case "faltou" -> a.getSituacao() == Agendamento.Situacao.FALTOU;
+            case "cancelados" -> a.getSituacao() == Agendamento.Situacao.CANCELADO;
             default -> true;
         }).toList());
 
@@ -170,7 +179,11 @@ public class HomeController {
         };
         lista.sort(desc ? comparador.reversed() : comparador);
 
-        model.addAttribute("agendamentos", lista);
+        Paginacao<Agendamento> pagina = new Paginacao<>(lista, page, tam, 25)
+                .comFiltros("dia", data.equals(hoje) ? null : data, "situacao", sit, "medico", medico, "busca", texto, "ordem", col, "dir", desc ? "desc" : "asc");
+        model.addAttribute("agendamentos", pagina.getItens());
+        model.addAttribute("pagina", pagina);
+        model.addAttribute("tam", pagina.getTamanho());
         model.addAttribute("data", data);
         model.addAttribute("ehHoje", data.equals(hoje));
         model.addAttribute("diaAnterior", data.minusDays(1));
@@ -187,7 +200,9 @@ public class HomeController {
         model.addAttribute("atrasados", atrasados);
         model.addAttribute("naoConfirmados", naoConfirmados);
         model.addAttribute("chegaram", chegaram);
+        model.addAttribute("atendidas", atendidas);
         model.addAttribute("faltaram", faltaram);
-        model.addAttribute("filtrado", !"proximas".equals(sit) || !texto.isEmpty() || medico != null);
+        model.addAttribute("cancelados", cancelados);
+        model.addAttribute("filtrado", !padrao.equals(sit) || !texto.isEmpty() || medico != null);
     }
 }

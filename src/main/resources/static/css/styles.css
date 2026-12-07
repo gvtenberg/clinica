@@ -253,3 +253,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* Na visão de mês o número do dia fica no canto direito; a margem à direita reserva esse espaço,
    assim o nome do feriado não passa por cima do número (nomes longos quebram em mais linhas) */
 .fc .fc-daygrid-day .fc-bg-event .fc-event-title { margin-right: 2.5em; }
+
+/* Retorno de consulta (etiqueta) */
+.badge-retorno {
+    background-color: #6f42c1;
+    color: #ffffff;
+}
+
+/* Páginas abertas dentro de um iframe (cadastro rápido de paciente) ficam sem menu e sem rodapé */
+.embutido header,
+.embutido footer {
+    display: none;
+}

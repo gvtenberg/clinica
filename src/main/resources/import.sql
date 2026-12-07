@@ -1221,9 +1221,55 @@ INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
     (175, 325, 200.00, 'Retorno médico'),
     (176, 326, 200.00, 'Acompanhamento clínico');
 
+-- Retornos: agendamentos ligados a uma consulta anterior (id_retorno_de). Alguns já realizados hoje (consulta com valor zero) e outros agendados nos próximos dias
+-- As demais consultas dos últimos 7 dias ficam sem retorno, para testar o botão Agendar retorno
+INSERT INTO agenda (id, id_medico, data, horario, valor, duracao, situacao) VALUES
+    (593, 7, CURRENT_DATE, '12:00:00', 250.00, 30, 'AGENDADO'),
+    (594, 7, DATEADD('DAY', 3, CURRENT_DATE), '18:00:00', 250.00, 30, 'AGENDADO'),
+    (595, 7, CURRENT_DATE, '12:30:00', 250.00, 30, 'AGENDADO'),
+    (596, 7, DATEADD('DAY', 3, CURRENT_DATE), '18:30:00', 250.00, 30, 'AGENDADO'),
+    (597, 7, CURRENT_DATE, '13:00:00', 250.00, 30, 'AGENDADO'),
+    (598, 7, CURRENT_DATE, '12:20:00', 250.00, 30, 'AGENDADO'),
+    (599, 8, DATEADD('DAY', 3, CURRENT_DATE), '18:00:00', 300.00, 40, 'AGENDADO'),
+    (600, 8, DATEADD('DAY', 3, CURRENT_DATE), '18:30:00', 300.00, 40, 'AGENDADO'),
+    (601, 9, DATEADD('DAY', 3, CURRENT_DATE), '18:00:00', 280.00, 30, 'AGENDADO'),
+    (602, 9, DATEADD('DAY', 3, CURRENT_DATE), '18:30:00', 280.00, 30, 'AGENDADO'),
+    (603, 10, DATEADD('DAY', 3, CURRENT_DATE), '18:00:00', 220.00, 20, 'AGENDADO'),
+    (604, 10, DATEADD('DAY', 3, CURRENT_DATE), '18:30:00', 220.00, 20, 'AGENDADO'),
+    (605, 18, DATEADD('DAY', 3, CURRENT_DATE), '18:00:00', 260.00, 30, 'AGENDADO'),
+    (606, 18, DATEADD('DAY', 3, CURRENT_DATE), '18:30:00', 260.00, 30, 'AGENDADO'),
+    (607, 19, DATEADD('DAY', 3, CURRENT_DATE), '18:30:00', 200.00, 20, 'AGENDADO'),
+    (608, 19, DATEADD('DAY', 3, CURRENT_DATE), '18:00:00', 200.00, 20, 'AGENDADO');
+INSERT INTO agendamento (id, id_agenda, id_paciente, situacao, confirmado, motivo_cancelamento, id_retorno_de) VALUES
+    (342, 593, 14, 'REALIZADO', true, NULL, 19),
+    (343, 594, 15, 'AGENDADO', true, NULL, 20),
+    (344, 595, 17, 'REALIZADO', true, NULL, 22),
+    (345, 596, 1, 'AGENDADO', false, NULL, 23),
+    (346, 597, 3, 'REALIZADO', true, NULL, 25),
+    (347, 598, 12, 'REALIZADO', true, NULL, 28),
+    (348, 599, 17, 'AGENDADO', true, NULL, 46),
+    (349, 600, 3, 'AGENDADO', false, NULL, 49),
+    (350, 601, 2, 'AGENDADO', true, NULL, 71),
+    (351, 602, 5, 'AGENDADO', false, NULL, 74),
+    (352, 603, 5, 'AGENDADO', true, NULL, 97),
+    (353, 604, 13, 'AGENDADO', false, NULL, 100),
+    (354, 605, 16, 'AGENDADO', true, NULL, 124),
+    (355, 606, 2, 'AGENDADO', false, NULL, 127),
+    (356, 607, 12, 'AGENDADO', false, NULL, 154),
+    (357, 608, 12, 'AGENDADO', true, NULL, 175);
+INSERT INTO consulta (id, id_agendamento, valor, observacao) VALUES
+    (177, 342, 0.00, 'Retorno: avaliação dos exames'),
+    (178, 344, 0.00, 'Retorno: avaliação dos exames'),
+    (179, 346, 0.00, 'Retorno: avaliação dos exames'),
+    (180, 347, 0.00, 'Retorno: avaliação dos exames');
+
+-- Atendimento concluído: todas as consultas de dias anteriores e, hoje, as de número par (as outras ficam como "Chegaram", esperando o médico)
+UPDATE consulta SET atendida = true WHERE id_agendamento IN (SELECT a.id FROM agendamento a JOIN agenda g ON a.id_agenda = g.id WHERE g.data < CURRENT_DATE);
+UPDATE consulta SET atendida = true WHERE MOD(id, 2) = 0;
+
 ALTER SEQUENCE pessoa_seq RESTART WITH 20;
-ALTER TABLE consulta ALTER COLUMN id RESTART WITH 177;
-ALTER TABLE agenda ALTER COLUMN id RESTART WITH 593;
-ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 342;
+ALTER TABLE consulta ALTER COLUMN id RESTART WITH 181;
+ALTER TABLE agenda ALTER COLUMN id RESTART WITH 609;
+ALTER TABLE agendamento ALTER COLUMN id RESTART WITH 358;
 ALTER TABLE perfil ALTER COLUMN id RESTART WITH 5;
 ALTER TABLE usuario ALTER COLUMN id RESTART WITH 21;

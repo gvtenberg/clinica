@@ -3,6 +3,7 @@ package br.edu.ifto.clinica.controller;
 import br.edu.ifto.clinica.model.entity.*;
 import br.edu.ifto.clinica.model.repository.AgendaRepository;
 import br.edu.ifto.clinica.model.repository.AgendamentoRepository;
+import br.edu.ifto.clinica.model.repository.ConsultaRepository;
 import br.edu.ifto.clinica.model.repository.MedicoRepository;
 import br.edu.ifto.clinica.model.repository.PacienteRepository;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -16,7 +17,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -37,8 +41,11 @@ public class AgendamentoController {
     private final PacienteRepository pacienteRepository;
     private final MedicoRepository medicoRepository;
 
+    private final ConsultaRepository consultaRepository;
+
     public AgendamentoController(AgendamentoRepository agendamentoRepository, AgendaRepository agendaRepository,
-                                 PacienteRepository pacienteRepository, MedicoRepository medicoRepository) {
+                                 PacienteRepository pacienteRepository, MedicoRepository medicoRepository, ConsultaRepository consultaRepository) {
+        this.consultaRepository = consultaRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.agendaRepository = agendaRepository;
         this.pacienteRepository = pacienteRepository;
@@ -51,6 +58,7 @@ public class AgendamentoController {
      */
     @GetMapping("/form/{idAgenda}")
     public ModelAndView form(@PathVariable("idAgenda") Long idAgenda, @RequestParam(required = false) Long remarcar,
+                             @RequestParam(required = false) Long retorno,
                              @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Agenda agenda = agendaRepository.findById(idAgenda).orElse(null);
 
@@ -76,6 +84,16 @@ public class AgendamentoController {
                 agendamento.setPaciente(antigo.getPaciente());
                 model.addAttribute("remarcar", remarcar);
                 model.addAttribute("antigo", antigo);
+            }
+        }
+
+        // Retorno: o paciente já vem escolhido (o da consulta) e o formulário leva o id da consulta
+        if(retorno != null) {
+            Consulta original = consultaRepository.findById(retorno).orElse(null);
+            if(original != null && original.isRetornoDisponivel()) {
+                agendamento.setPaciente(original.getPaciente());
+                model.addAttribute("retorno", retorno);
+                model.addAttribute("original", original);
             }
         }
 
@@ -107,6 +125,7 @@ public class AgendamentoController {
      */
     @PostMapping("/save")
     public ModelAndView save(Agendamento agendamento, BindingResult result, @RequestParam(required = false) Long remarcar,
+                             @RequestParam(required = false) Long retorno,
                              @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Agenda agenda = null;
         if(agendamento.getAgenda() != null && agendamento.getAgenda().getId() != null) // O formulário envia só o id do horário, então o horário completo é buscado no banco
@@ -142,6 +161,17 @@ public class AgendamentoController {
             return new ModelAndView("agendamentos/form", model);
         }
 
+        // Retorno: a consulta original precisa ser do mesmo paciente e do mesmo médico, estar no prazo de 30 dias e não ter retorno marcado
+        if(retorno != null) {
+            Consulta original = consultaRepository.findById(retorno).orElse(null);
+            if(original == null || !original.isRetornoDisponivel() || !original.getPaciente().getId().equals(paciente.getId())
+                    || !original.getMedico().getId().equals(agenda.getMedico().getId())) {
+                attributes.addFlashAttribute("erro", "Não é possível marcar este retorno: confira o prazo de 30 dias, o médico e se já há retorno marcado");
+                return new ModelAndView("redirect:/agendamentos/list");
+            }
+            agendamento.setRetornoDe(original);
+        }
+
         // Remarcação: o agendamento antigo (do mesmo paciente) é cancelado e o seu horário volta a ficar livre
         boolean remarcado = false;
         if(remarcar != null) {
@@ -173,7 +203,10 @@ public class AgendamentoController {
      * e o secretário e o administrador veem todos
      */
     @GetMapping("/list")
-    public ModelAndView listar(@RequestParam(defaultValue = "0") int page, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+    public ModelAndView listar(@RequestParam(required = false) String periodo, @RequestParam(required = false) String situacao,
+                               @RequestParam(required = false) Long medico, @RequestParam(required = false) String busca,
+                               @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer tam,
+                               @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
         Paciente pacienteLogado = pacienteRepository.findByLogin(usuarioLogado.getUsername());
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
         List<Agendamento> todos;
@@ -186,9 +219,36 @@ public class AgendamentoController {
             todos = agendamentoRepository.findTodos();
         }
 
-        Paginacao<Agendamento> pagina = new Paginacao<>(todos, page);
+        // Filtros (o servidor confere cada valor): período, situação, médico (só equipe) e nome do paciente (só equipe)
+        String per = periodo != null && List.of("proximos", "passados", "todos").contains(periodo) ? periodo : "proximos";
+        String sit = situacao != null && List.of("AGENDADO", "REALIZADO", "CANCELADO", "FALTOU").contains(situacao) ? situacao : "";
+        String texto = busca == null ? "" : busca.trim();
+        LocalDate hoje = LocalDate.now();
+
+        List<Agendamento> lista = new ArrayList<>(todos.stream()
+                .filter(a -> per.equals("todos") || (per.equals("proximos") ? !a.getAgenda().getData().isBefore(hoje) : a.getAgenda().getData().isBefore(hoje)))
+                .filter(a -> sit.isEmpty() || a.getSituacao().name().equals(sit))
+                .filter(a -> medico == null || medicoLogado != null || a.getAgenda().getMedico().getId().equals(medico))
+                .filter(a -> texto.isEmpty() || pacienteLogado != null || a.getPaciente().getNome().toLowerCase().contains(texto.toLowerCase()))
+                .toList());
+
+        // Próximos: do mais perto para o mais longe. Passados e todos: do mais recente para o mais antigo
+        Comparator<Agendamento> porData = Comparator.comparing((Agendamento a) -> a.getAgenda().getData())
+                .thenComparing(a -> a.getAgenda().getHorario());
+        lista.sort(per.equals("proximos") ? porData : porData.reversed());
+
+        Paginacao<Agendamento> pagina = new Paginacao<>(lista, page, tam, 10)
+                .comFiltros("periodo", per, "situacao", sit, "medico", medicoLogado == null ? medico : null, "busca", texto);
         model.addAttribute("agendamentos", pagina.getItens());
         model.addAttribute("pagina", pagina);
+        model.addAttribute("tam", pagina.getTamanho());
+        model.addAttribute("periodo", per);
+        model.addAttribute("situacaoAtual", sit);
+        model.addAttribute("medicoAtual", medico);
+        model.addAttribute("buscaAtual", texto);
+        model.addAttribute("filtrado", !sit.isEmpty() || !texto.isEmpty() || medico != null);
+        if(pacienteLogado == null && medicoLogado == null)
+            model.addAttribute("medicos", medicoRepository.findAllByOrderByNome());
 
         return new ModelAndView("agendamentos/list", model);
     }
@@ -290,8 +350,45 @@ public class AgendamentoController {
         agendaRepository.save(agendamento.getAgenda());
         agendamentoRepository.save(agendamento);
         attributes.addFlashAttribute("sucesso", "Agendamento cancelado. O horário voltou a ficar livre.");
+        attributes.addFlashAttribute("acaoPostUrl", "/agendamentos/desfazer/" + agendamento.getId());
+        attributes.addFlashAttribute("acaoPostTexto", "Desfazer cancelamento");
         attributes.addFlashAttribute("acaoUrl", "/agenda/list?medico=" + agendamento.getAgenda().getMedico().getId());
         attributes.addFlashAttribute("acaoTexto", "Marcar outro horário com este médico");
+        return new ModelAndView("redirect:/agendamentos/list");
+    }
+
+    /**
+     * Desfaz um cancelamento (botão da mensagem que aparece logo depois de cancelar): volta o agendamento para AGENDADO,
+     * se o horário ainda estiver livre e não tiver passado. Vale a mesma regra do cancelamento (paciente só os seus, até 24h antes).
+     * Cancelamentos feitos por uma remarcação não podem ser desfeitos
+     */
+    @PostMapping("/desfazer/{id}")
+    public ModelAndView desfazer(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
+        String erro = null;
+
+        if(agendamento == null || agendamento.getSituacao() != Agendamento.Situacao.CANCELADO || "Remarcado".equals(agendamento.getMotivoCancelamento()))
+            erro = "Este cancelamento não pode ser desfeito";
+        else if(agendamento.getAgenda().getSituacao() != Agenda.Situacao.DISPONIVEL || agendamento.isJaComecou())
+            erro = "O horário já foi ocupado por outro agendamento ou já passou";
+        else if(pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null) {
+            Paciente logado = pacienteRepository.findByLogin(usuarioLogado.getUsername());
+            if(!logado.getId().equals(agendamento.getPaciente().getId()) || !agendamento.faltamMaisDe24h())
+                erro = "Você só pode desfazer os seus cancelamentos, até 24 horas antes";
+        } else if(medicoRepository.findByLogin(usuarioLogado.getUsername()) != null)
+            erro = "O médico não altera agendamentos";
+
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+            return new ModelAndView("redirect:/agendamentos/list");
+        }
+
+        agendamento.setSituacao(Agendamento.Situacao.AGENDADO);
+        agendamento.setMotivoCancelamento(null);
+        agendamento.getAgenda().setSituacao(Agenda.Situacao.AGENDADO);
+        agendaRepository.save(agendamento.getAgenda());
+        agendamentoRepository.save(agendamento);
+        attributes.addFlashAttribute("sucesso", "Cancelamento desfeito: o agendamento voltou a valer");
         return new ModelAndView("redirect:/agendamentos/list");
     }
 

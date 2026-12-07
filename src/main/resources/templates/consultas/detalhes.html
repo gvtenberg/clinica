@@ -18,7 +18,7 @@
         <dt class="col-sm-3 col-lg-2">Nascimento</dt>
         <dd class="col-sm-9 col-lg-10" th:text="${#temporals.format(paciente.dataNascimento, 'dd/MM/yyyy')}"></dd>
         <dt class="col-sm-3 col-lg-2">Telefone</dt>
-        <dd class="col-sm-9 col-lg-10" th:text="${paciente.telefone}"></dd>
+        <dd class="col-sm-9 col-lg-10"><th:block th:replace="~{fragments/telefone :: telefone(${paciente})}"></th:block></dd>
         <dt class="col-sm-3 col-lg-2">E-mail</dt>
         <dd class="col-sm-9 col-lg-10" th:text="${paciente.email}"></dd>
     </dl>
@@ -35,7 +35,7 @@
     <div class="table-responsive" th:unless="${#lists.isEmpty(consultas) and #lists.isEmpty(agendamentos)}"
          th:with="ocultaOutros=${#authorization.expression('hasRole(''MEDICO'') and !hasAnyRole(''SECRETARIO'', ''ADMIN'')')},
                   visiveis=${ocultaOutros ? consultas.?[medico.usuario.usuario == #authentication.name] : consultas},
-                  linhas=${paciente != null ? agendamentos : consultas.![agendamento]}">
+                  linhas=${paciente != null ? agendamentosPagina : consultasPagina.![agendamento]}">
         <table class="table table-striped table-hover align-middle">
             <thead>
             <tr>
@@ -55,9 +55,14 @@
                     <!--/* Na página de um médico (só a equipe a vê), o nome do paciente abre a página dele */-->
                     <a th:if="${paciente == null}" th:href="@{/consultas/paciente/{id}(id=${ag.paciente.id})}" th:text="${ag.paciente.nome}"></a>
                     <th:block th:unless="${paciente == null}" th:text="|Dr.(a) ${ag.agenda.medico.nome}|"></th:block>
+                    <span class="badge badge-retorno" th:if="${paciente == null and ag.retornoDe != null}">Retorno</span>
+                    <!--/* Retorno: marcado, ou botão para marcar (paciente, secretário e administrador; até 30 dias depois) */-->
+                    <div class="small mt-1" th:if="${c != null and c.retornoAgendado != null}" th:text="|Retorno em ${c.retornoAgendado.agenda.dataFormatada}|"></div>
+                    <a class="btn btn-sm btn-outline-primary mt-1" th:if="${c != null and c.retornoDisponivel}" sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')"
+                       th:href="@{/agenda/list(medico=${c.medico.id},retorno=${c.id})}">Agendar retorno</a>
                 </td>
                 <td th:if="${paciente != null}">
-                    <th:block th:text="${ag.situacao}"></th:block>
+                    <th:block th:replace="~{fragments/etiquetas :: situacao(${ag})}"></th:block>
                     <div class="small" th:if="${ag.motivoCancelamento != null}" th:text="|Motivo: ${ag.motivoCancelamento}|"></div>
                 </td>
                 <td th:text="${c?.observacao}"></td> <!--/* ?. evita erro quando não há consulta (fica vazio) */-->
@@ -87,6 +92,7 @@
             </tfoot>
         </table>
     </div>
+    <th:block th:replace="~{fragments/paginacao :: paginacao}"></th:block>
     <p th:if="${#lists.isEmpty(consultas) and #lists.isEmpty(agendamentos)}">Nenhuma consulta registrada.</p>
 </main>
 </body>

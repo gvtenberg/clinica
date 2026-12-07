@@ -68,4 +68,11 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
      * Todos os agendamentos de um paciente, do mais antigo ao mais novo, para a coluna Situação da página do paciente
      */
     List<Agendamento> findByPacienteIdOrderByAgendaDataAscAgendaHorarioAsc(Long idPaciente);
+
+    /**
+     * Agenda do dia com os cancelados também (cartão "Todos" e "Cancelados" da página inicial)
+     */
+    List<Agendamento> findByAgendaDataOrderByAgendaHorario(LocalDate data);
+
+    List<Agendamento> findByAgendaMedicoIdAndAgendaDataOrderByAgendaHorario(Long idMedico, LocalDate data);
 }

@@ -11,6 +11,10 @@
         <th:block th:text="${sucesso}"></th:block>
         <!--/* Link de ação opcional (flash acaoUrl e acaoTexto), por exemplo "Ver agendamentos" */-->
         <a th:if="${acaoUrl}" class="alert-link ms-2" th:href="@{${acaoUrl}}" th:text="${acaoTexto}"></a>
+        <!--/* Ação que grava dados (flash acaoPostUrl e acaoPostTexto), por exemplo "Desfazer cancelamento": precisa de POST */-->
+        <form th:if="${acaoPostUrl}" class="d-inline ms-2" th:action="@{${acaoPostUrl}}" method="post">
+            <button type="submit" class="btn btn-sm btn-outline-success" th:text="${acaoPostTexto}"></button>
+        </form>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
     </div>
 </th:block>

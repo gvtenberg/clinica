@@ -66,6 +66,7 @@ public class AgendaController {
                                @RequestParam(required = false) Medico.Especialidade especialidade,
                                @RequestParam(required = false) Long medico,
                                @RequestParam(required = false) Long remarcar,
+                               @RequestParam(required = false) Long retorno,
                                @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
 
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
@@ -83,6 +84,7 @@ public class AgendaController {
         model.addAttribute("data", data != null ? data : LocalDate.now());
         model.addAttribute("especialidade", especialidade);
         model.addAttribute("medico", medico);
+        model.addAttribute("retorno", retorno); // Id da consulta cujo retorno está sendo marcado (null no uso normal)
         model.addAttribute("remarcar", remarcar); // Id do agendamento que está sendo remarcado (null no uso normal)
         model.addAttribute("especialidades", Medico.Especialidade.values());
         model.addAttribute("medicos", medicos);

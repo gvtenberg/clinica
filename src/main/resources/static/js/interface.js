@@ -7,7 +7,9 @@
  */
 document.addEventListener('DOMContentLoaded', function () {
     // 1. Mensagens de sucesso
+    // (a mensagem com um link ou botão de ação, como "Desfazer", fica até o usuário fechar)
     document.querySelectorAll('.alert-success.alert-dismissible').forEach(function (alerta) {
+        if (alerta.querySelector('a, form') !== null) return;
         setTimeout(function () {
             bootstrap.Alert.getOrCreateInstance(alerta).close();
         }, 5000);
@@ -77,6 +79,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const primeiro = document.querySelector('form[data-foco] input:not([type="hidden"]):not([readonly]):not([type="checkbox"]), form[data-foco] select');
     if (primeiro !== null && document.activeElement === document.body)
         primeiro.focus();
+
+    // 8. Página aberta dentro de uma janela (iframe, como o cadastro rápido de paciente): esconde o menu e o rodapé,
+    // e, quando o cadastro termina (a página muda para a lista de pacientes), avisa a página de fora para recarregar
+    if (window.self !== window.top) {
+        document.body.classList.add('embutido');
+        if (window.location.pathname === '/pacientes/list')
+            window.parent.postMessage('paciente-cadastrado', window.location.origin);
+    }
+    window.addEventListener('message', function (evento) {
+        if (evento.origin === window.location.origin && evento.data === 'paciente-cadastrado')
+            window.location.reload();
+    });
 
     // 7. Busca dentro de uma lista (select): o campo com data-filtra-lista="id-do-select" esconde as opções que não
     // contêm o texto (nome ou CPF, com ou sem pontos). Se sobrar só uma, ela já fica escolhida

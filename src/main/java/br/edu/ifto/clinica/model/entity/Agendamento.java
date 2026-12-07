@@ -71,7 +71,23 @@ public class Agendamento implements Serializable {
     @OneToOne(mappedBy = "agendamento")
     private Consulta consulta;
 
+    /**
+     * Preenchido quando este agendamento é o retorno de uma consulta anterior (botão "Agendar retorno").
+     * O retorno não é cobrado: ao registrar a chegada, a consulta do retorno fica com valor zero
+     */
+    @ManyToOne
+    @JoinColumn(name = "id_retorno_de")
+    private Consulta retornoDe;
+
     public Agendamento() {}
+
+    public Consulta getRetornoDe() {
+        return retornoDe;
+    }
+
+    public void setRetornoDe(Consulta retornoDe) {
+        this.retornoDe = retornoDe;
+    }
 
     /**
      * @return true se faltam mais de 24 horas para o horário.

@@ -17,6 +17,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
 /**
  * Listagem, edição e exclusão das consultas.
  * Desde a Atividade 9 não existe cadastro manual. A consulta é criada quando a chegada do paciente
@@ -51,10 +57,31 @@ public class ConsultaController {
      * Lista todas as consultas, da mais antiga para a mais recente
      */
     @GetMapping("/list")
-    public ModelAndView listar(@RequestParam(defaultValue = "0") int page, ModelMap model) {
-        Paginacao<Consulta> pagina = new Paginacao<>(consultaRepository.findTodas(), page);
+    public ModelAndView listar(@RequestParam(required = false) String periodo, @RequestParam(required = false) Long medico,
+                               @RequestParam(required = false) String busca, @RequestParam(defaultValue = "0") int page,
+                               @RequestParam(required = false) Integer tam, ModelMap model) {
+        // Filtros (o servidor confere cada valor): período, médico e nome do paciente. A lista vem da mais recente para a mais antiga
+        String per = periodo != null && List.of("hoje", "7", "30").contains(periodo) ? periodo : "todas";
+        String texto = busca == null ? "" : busca.trim();
+        LocalDate hoje = LocalDate.now();
+
+        List<Consulta> lista = new ArrayList<>(consultaRepository.findTodas().stream()
+                .filter(c -> per.equals("todas") || !c.getData().toLocalDate().isBefore(per.equals("hoje") ? hoje : hoje.minusDays(Long.parseLong(per))))
+                .filter(c -> medico == null || c.getMedico().getId().equals(medico))
+                .filter(c -> texto.isEmpty() || c.getPaciente().getNome().toLowerCase().contains(texto.toLowerCase()))
+                .toList());
+        lista.sort(Comparator.comparing(Consulta::getData).reversed());
+
+        Paginacao<Consulta> pagina = new Paginacao<>(lista, page, tam, 10).comFiltros("periodo", per, "medico", medico, "busca", texto);
         model.addAttribute("consultas", pagina.getItens());
         model.addAttribute("pagina", pagina);
+        model.addAttribute("tam", pagina.getTamanho());
+        model.addAttribute("somaValores", lista.stream().mapToDouble(Consulta::getValor).sum()); // Total de todas as consultas filtradas, não só as da página
+        model.addAttribute("periodo", per);
+        model.addAttribute("medicoAtual", medico);
+        model.addAttribute("buscaAtual", texto);
+        model.addAttribute("medicos", medicoRepository.findAllByOrderByNome());
+        model.addAttribute("filtrado", !per.equals("todas") || medico != null || !texto.isEmpty());
         return new ModelAndView("consultas/list", model);
     }
 
@@ -93,7 +120,8 @@ public class ConsultaController {
 
         Consulta consulta = new Consulta();
         consulta.setAgendamento(agendamento);
-        consulta.setValor(agendamento.getAgenda().getValor()); // O valor vem do horário, que já tinha sido copiado do médico
+        // O valor vem do horário, que já tinha sido copiado do médico. O retorno não é cobrado
+        consulta.setValor(agendamento.getRetornoDe() != null ? 0.0 : agendamento.getAgenda().getValor());
         agendamento.setSituacao(Agendamento.Situacao.REALIZADO);
 
         consultaRepository.save(consulta);
@@ -123,6 +151,35 @@ public class ConsultaController {
 
         model.addAttribute("consulta", consulta);
         return new ModelAndView("consultas/form", model);
+    }
+
+    /**
+     * Conclui o atendimento: marca a consulta como atendida (sai de "Chegaram" e vai para "Atendidas" na página inicial)
+     * e grava a observação digitada junto. Só o médico da consulta e a equipe; o paciente não chega aqui
+     */
+    @PostMapping("/atender/{id}")
+    public ModelAndView atender(@PathVariable("id") Long id, @RequestParam(required = false) String observacao,
+                                @RequestHeader(value = "Referer", required = false) String referer,
+                                @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        String destino = Redirecionamento.voltar(referer,
+                medicoRepository.findByLogin(usuarioLogado.getUsername()) != null ? "redirect:/consultas/minhas" : "redirect:/consultas/list");
+        Consulta consulta = consultaRepository.findById(id).orElse(null);
+        String erro = pacienteRepository.findByLogin(usuarioLogado.getUsername()) != null ? "O paciente não conclui atendimentos" : verificaAcesso(consulta, usuarioLogado);
+
+        if(erro == null && observacao != null && observacao.length() > 255)
+            erro = "A observação deve ter no máximo 255 caracteres";
+
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+            return new ModelAndView(destino);
+        }
+
+        if(observacao != null)
+            consulta.setObservacao(observacao);
+        consulta.setAtendida(true);
+        consultaRepository.save(consulta);
+        attributes.addFlashAttribute("sucesso", "Atendimento de " + consulta.getPaciente().getNome() + " concluído");
+        return new ModelAndView(destino);
     }
 
     /**
@@ -203,7 +260,8 @@ public class ConsultaController {
      * mas só dos seus pacientes, ou seja, de quem tem pelo menos um agendamento nos seus horários
      */
     @GetMapping("/paciente/{id}")
-    public ModelAndView consultaPaciente(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+    public ModelAndView consultaPaciente(@PathVariable("id") Long id, @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer tam,
+                                         @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Paciente paciente = pacienteRepository.findById(id).orElse(null);
         Medico medico = medicoRepository.findByLogin(usuarioLogado.getUsername()); // null quando não é um médico
 
@@ -222,7 +280,12 @@ public class ConsultaController {
         }
 
         model.addAttribute("consultas", pacienteRepository.findConsultasById(id));
-        model.addAttribute("agendamentos", agendamentoRepository.findByPacienteIdOrderByAgendaDataAscAgendaHorarioAsc(id)); // Todos os agendamentos
+        List<Agendamento> todosAgendamentos = new ArrayList<>(agendamentoRepository.findByPacienteIdOrderByAgendaDataAscAgendaHorarioAsc(id));
+        Collections.reverse(todosAgendamentos); // Do mais recente para o mais antigo
+        Paginacao<Agendamento> pagina = new Paginacao<>(todosAgendamentos, page, tam, 10).comFiltros();
+        model.addAttribute("agendamentos", todosAgendamentos); // Todos os agendamentos (para os totais)
+        model.addAttribute("agendamentosPagina", pagina.getItens()); // Só os da página, para as linhas da tabela
+        model.addAttribute("pagina", pagina);
         model.addAttribute("paciente", paciente); // Para a view mostrar os dados do paciente
         return new ModelAndView("consultas/detalhes", model);
     }
@@ -233,7 +296,8 @@ public class ConsultaController {
      * para que os seus dados apareçam no cabeçalho da página
      */
     @GetMapping("/medico/{id}")
-    public ModelAndView consultaMedico(@PathVariable("id") Long id, ModelMap model, RedirectAttributes attributes) {
+    public ModelAndView consultaMedico(@PathVariable("id") Long id, @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer tam,
+                                       ModelMap model, RedirectAttributes attributes) {
         Medico medico = medicoRepository.findById(id).orElse(null);
 
         if(medico == null) { // ID que não existe
@@ -241,7 +305,12 @@ public class ConsultaController {
             return new ModelAndView("redirect:/consultas/list");
         }
 
-        model.addAttribute("consultas", medicoRepository.findConsultasById(id));
+        List<Consulta> todasConsultas = new ArrayList<>(medicoRepository.findConsultasById(id));
+        todasConsultas.sort(Comparator.comparing(Consulta::getData).reversed()); // Do mais recente para o mais antigo
+        Paginacao<Consulta> pagina = new Paginacao<>(todasConsultas, page, tam, 10).comFiltros();
+        model.addAttribute("consultas", todasConsultas); // Todas (para os totais)
+        model.addAttribute("consultasPagina", pagina.getItens()); // Só as da página, para as linhas da tabela
+        model.addAttribute("pagina", pagina);
         model.addAttribute("medico", medico); // Para a view mostrar os dados do médico
         return new ModelAndView("consultas/detalhes", model);
     }
@@ -251,11 +320,12 @@ public class ConsultaController {
      * pelo Spring Security (@AuthenticationPrincipal)
      */
     @GetMapping("/minhas")
-    public ModelAndView minhasConsultas(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+    public ModelAndView minhasConsultas(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer tam,
+                                        @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Paciente paciente = pacienteRepository.findByLogin(usuarioLogado.getUsername());
 
         if (paciente != null) {
-            return consultaPaciente(paciente.getId(), usuarioLogado, model, attributes);
+            return consultaPaciente(paciente.getId(), page, tam, usuarioLogado, model, attributes);
         }
 
         Medico medico = medicoRepository.findByLogin(usuarioLogado.getUsername());
@@ -263,7 +333,7 @@ public class ConsultaController {
             throw new IllegalArgumentException("Nenhuma pessoa vinculada a este usuário");
         }
 
-        return consultaMedico(medico.getId(), model, attributes);
+        return consultaMedico(medico.getId(), page, tam, model, attributes);
     }
 
     /**
