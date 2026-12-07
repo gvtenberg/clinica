@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!--/* Página pública de informação (LegalController) */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Política de Privacidade')}"></head>
+
+<body>
+<main class="container-md py-4">
+    <h1>Política de Privacidade</h1>
+    <p>Esta clínica trata os seus dados conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Este sistema é um projeto de aula e usa dados de teste.</p>
+    <h2 class="h5">Quais dados guardamos</h2>
+    <p>Nome, CPF, data de nascimento, e-mail, telefone, agendamentos e o registro das consultas (inclusive observações do médico, que são dados de saúde).</p>
+    <h2 class="h5">Para que usamos</h2>
+    <p>Somente para agendar e realizar consultas, confirmar presença e manter o seu histórico. Não vendemos nem compartilhamos os dados.</p>
+    <h2 class="h5">Quem pode ver</h2>
+    <p>Você vê os seus dados. O médico vê as consultas dos seus pacientes. O secretário e o administrador veem os dados necessários para o atendimento.</p>
+    <h2 class="h5">Seus direitos</h2>
+    <p>Você pode pedir à clínica a correção ou a exclusão dos seus dados. A senha é guardada de forma codificada e nunca aparece para a equipe.</p>
+    <a class="btn btn-outline-secondary mt-3" th:href="@{/}">Voltar</a>
+</main>
+</body>
+</html>

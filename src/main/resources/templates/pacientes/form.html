@@ -25,6 +25,15 @@
 
         <div th:replace="~{fragments/campos :: conta}"></div>
 
+        <!--/* Só no autocadastro (visitante): aceite dos termos */-->
+        <div class="form-check mb-3" th:if="${paciente.id == null}" sec:authorize="!isAuthenticated()">
+            <input class="form-check-input" type="checkbox" id="aceite" name="aceite" value="sim" required>
+            <label class="form-check-label" for="aceite">
+                Li e aceito os <a th:href="@{/termos}" target="_blank">Termos de uso</a> e a
+                <a th:href="@{/privacidade}" target="_blank">Política de Privacidade</a>
+            </label>
+        </div>
+
         <input class="btn btn-primary" type="submit" th:value="${paciente.id == null} ? 'Cadastrar paciente' : 'Salvar alterações'">
     </form>
 </main>

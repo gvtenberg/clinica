@@ -42,6 +42,11 @@
                                     th:data-confirmar="|Excluir o(a) paciente ${p.nome}?|">Excluir</button>
                         </form>
                         <a class="btn btn-sm btn-outline-consultas" th:href="@{/consultas/paciente/{id}(id=${p.id})}">Consultas</a>
+                        <!--/* Esqueceu a senha: confira os documentos e gere uma senha temporária */-->
+                        <form th:action="@{/usuarios/redefinir/{id}(id=${p.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                    th:data-confirmar="|Gerar uma senha temporária para ${p.nome}? Confira antes um documento com foto.|">Redefinir senha</button>
+                        </form>
                     </div>
                 </td>
             </tr>

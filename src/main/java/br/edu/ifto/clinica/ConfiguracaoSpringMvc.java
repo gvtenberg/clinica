@@ -1,6 +1,8 @@
 package br.edu.ifto.clinica;
 
+import br.edu.ifto.clinica.model.security.ObrigaTrocaSenhaInterceptor;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -11,6 +13,20 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class ConfiguracaoSpringMvc implements WebMvcConfigurer {
+
+    private final ObrigaTrocaSenhaInterceptor obrigaTrocaSenha;
+
+    public ConfiguracaoSpringMvc(ObrigaTrocaSenhaInterceptor obrigaTrocaSenha) {
+        this.obrigaTrocaSenha = obrigaTrocaSenha;
+    }
+
+    /**
+     * Registra o interceptor que leva ao formulário de troca de senha quem entrou com uma senha temporária
+     */
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(obrigaTrocaSenha);
+    }
 
     /**
      * Registra controllers automáticos, que apenas exibem uma view sem a necessidade de um controller próprio.

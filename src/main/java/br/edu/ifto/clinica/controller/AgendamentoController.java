@@ -203,6 +203,41 @@ public class AgendamentoController {
     }
 
     /**
+     * "Chamar mais cedo": passa um paciente AGENDADO de hoje para o primeiro horário livre do mesmo médico que ainda não passou
+     * (por exemplo, o de quem faltou ou cancelou). O horário antigo volta a ficar livre
+     */
+    @PostMapping("/antecipar/{id}")
+    @Transactional
+    public ModelAndView antecipar(@PathVariable("id") Long id, @RequestHeader(value = "Referer", required = false) String referer,
+                                  RedirectAttributes attributes) {
+        Agendamento ag = agendamentoRepository.findById(id).orElse(null);
+        String destino = Redirecionamento.voltar(referer, "redirect:/");
+        if(ag == null || ag.getSituacao() != Agendamento.Situacao.AGENDADO || !ag.getAgenda().getData().equals(LocalDate.now())) {
+            attributes.addFlashAttribute("erro", "Só é possível chamar mais cedo um paciente agendado para hoje");
+            return new ModelAndView(destino);
+        }
+
+        Agenda atual = ag.getAgenda();
+        Agenda livre = agendaRepository.findLivresDoPeriodo(Agenda.Situacao.DISPONIVEL, atual.getMedico().getId(), null,
+                        LocalDate.now(), LocalDate.now(), LocalDate.now(), java.time.LocalTime.now()).stream()
+                .filter(a -> a.getHorario().isBefore(atual.getHorario()))
+                .findFirst().orElse(null);
+        if(livre == null) {
+            attributes.addFlashAttribute("erro", "Dr.(a) " + atual.getMedico().getNome() + " não tem horário livre mais cedo hoje");
+            return new ModelAndView(destino);
+        }
+
+        livre.setSituacao(Agenda.Situacao.AGENDADO);
+        atual.setSituacao(Agenda.Situacao.DISPONIVEL);
+        ag.setAgenda(livre);
+        agendaRepository.save(livre);
+        agendaRepository.save(atual);
+        agendamentoRepository.save(ag);
+        attributes.addFlashAttribute("sucesso", ag.getPaciente().getNome() + " foi passado(a) das " + atual.getHorario() + " para as " + livre.getHorario());
+        return new ModelAndView(destino);
+    }
+
+    /**
      * Lista os agendamentos. O paciente vê os seus, o médico vê os dos seus horários,
      * e o secretário e o administrador veem todos
      */

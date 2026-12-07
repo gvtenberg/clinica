@@ -283,3 +283,43 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     background-color: var(--cor-verde);
     color: #ffffff;
 }
+
+
+/* ===== Visual geral (Fase F) ===== */
+/* Cartões, tabelas e botões mais suaves; só aparência, sem mudar o HTML */
+.card {
+    border: 1px solid #e3ded6;
+    border-radius: 12px;
+}
+.card-header {
+    background-color: #eef4f3;
+    border-bottom: 1px solid #d5e3e1;
+    border-radius: 12px 12px 0 0 !important;
+}
+.table > :not(caption) > * > * {
+    padding-block: 0.65rem;
+}
+.table thead th {
+    background-color: #eef4f3;
+    color: var(--cor-verde-escuro);
+    border-bottom: 2px solid var(--cor-verde);
+}
+.table-hover tbody tr:hover {
+    background-color: #f1f7f6;
+}
+.btn {
+    border-radius: 8px;
+}
+.form-control, .form-select {
+    border-radius: 8px;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--cor-verde);
+    box-shadow: 0 0 0 0.2rem rgba(15, 92, 86, 0.2);
+}
+.alert {
+    border-radius: 10px;
+}
+footer a {
+    color: inherit;
+}

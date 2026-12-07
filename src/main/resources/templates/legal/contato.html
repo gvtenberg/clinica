@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!--/* Página pública de informação (LegalController) */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Contato')}"></head>
+
+<body>
+<main class="container-md py-4">
+    <h1>Contato</h1>
+    <p>Quadra 310 Sul, Av. NS-10 esq. Av. LO-05, S/N<br>CEP 77.021-090, Palmas-TO</p>
+    <p>Atendimento de segunda a sexta-feira, no horário de cada médico.</p>
+    <p>Dúvidas sobre os seus dados: fale com o secretário na recepção.</p>
+    <a class="btn btn-outline-secondary mt-3" th:href="@{/}">Voltar</a>
+</main>
+</body>
+</html>

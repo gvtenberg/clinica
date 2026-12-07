@@ -34,6 +34,19 @@ public class Paciente extends PessoaFisica implements Serializable {
      * @return quantas vezes o paciente faltou (agendamentos com a situação FALTOU).
      * Usa a lista de agendamentos que o JPA já carrega, sem consulta nova no repositório
      */
+    /**
+     * Quando o próprio paciente aceitou os Termos de uso e a Política de Privacidade no cadastro (LGPD). Null para quem a clínica cadastrou
+     */
+    private java.time.LocalDateTime aceiteTermosEm;
+
+    public java.time.LocalDateTime getAceiteTermosEm() {
+        return aceiteTermosEm;
+    }
+
+    public void setAceiteTermosEm(java.time.LocalDateTime aceiteTermosEm) {
+        this.aceiteTermosEm = aceiteTermosEm;
+    }
+
     public int getFaltas() {
         int faltas = 0;
         if (agendamentos == null) // Paciente novo, vindo do formulário

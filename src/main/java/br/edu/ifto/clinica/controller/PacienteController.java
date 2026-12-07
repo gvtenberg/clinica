@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -86,11 +87,20 @@ public class PacienteController {
      */
     @PostMapping("/save")
     public ModelAndView save(@Validated({Default.class, Cadastro.class}) Paciente paciente, BindingResult result, ModelMap model, RedirectAttributes attributes,
-                             Authentication authentication, HttpServletRequest request) throws ServletException {
+                             Authentication authentication, HttpServletRequest request,
+                             @RequestParam(required = false) String aceite) throws ServletException {
         paciente.setId(null); // Novo cadastro: ignora um id enviado pelo formulário (F12), que pularia a conferência de CPF e e-mail repetidos
         validaCpf(paciente, result);
         validaEmail(paciente, result);
         validaUsuario(paciente, result);
+
+        // O paciente que se cadastra sozinho precisa aceitar os Termos de uso e a Política de Privacidade (LGPD)
+        if(!ehEquipe(authentication)) {
+            if(aceite == null)
+                result.reject("aceite", "Para se cadastrar, aceite os Termos de uso e a Política de Privacidade");
+            else
+                paciente.setAceiteTermosEm(java.time.LocalDateTime.now());
+        }
 
         if(result.hasErrors())
             return new ModelAndView("pacientes/form", model); // Retorna ao formulário com os dados preenchidos

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!--/* Recuperação do nome de usuário (SenhaController) */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Recuperar acesso')}"></head>
+
+<body>
+<main class="container-md py-4" style="max-width: 640px">
+    <h1>Esqueci meu usuário ou minha senha</h1>
+
+    <div class="alert alert-danger" th:if="${erro}" th:text="${erro}"></div>
+
+    <div th:if="${usuarioEncontrado}" class="alert alert-success">
+        Seu nome de usuário é <strong th:text="${usuarioEncontrado}"></strong>.<br>
+        <span class="small">Se esqueceu também a senha, vá à clínica com um documento com foto: o secretário gera uma senha temporária e você cria a sua nova senha no primeiro acesso.</span>
+    </div>
+
+    <form th:action="@{/recuperar}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="nome">Nome completo</label>
+            <input class="form-control" id="nome" name="nome" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="cpf">CPF</label>
+            <input class="form-control" id="cpf" name="cpf" required inputmode="numeric" placeholder="000.000.000-00">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="nascimento">Data de nascimento</label>
+            <input class="form-control" id="nascimento" name="nascimento" type="date" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Descobrir meu usuário</button>
+        <a class="btn btn-outline-secondary" th:href="@{/login}">Voltar ao login</a>
+    </form>
+</main>
+</body>
+</html>

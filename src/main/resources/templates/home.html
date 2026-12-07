@@ -238,6 +238,10 @@
                             <form th:action="@{/consultas/chegada/{id}(id=${ag.id})}" method="post" th:if="${ag.hoje}">
                                 <button type="submit" class="btn btn-sm btn-outline-editar">Registrar chegada</button>
                             </form>
+                            <!--/* Chamar mais cedo: passa para o primeiro horário livre do mesmo médico que ainda não passou */-->
+                            <form th:action="@{/agendamentos/antecipar/{id}(id=${ag.id})}" method="post" th:if="${ag.hoje and !ag.atrasado}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Passar para um horário livre mais cedo">Antecipar</button>
+                            </form>
                             <form th:action="@{/agendamentos/faltou/{id}(id=${ag.id})}" method="post" th:if="${ag.jaComecou}">
                                 <button type="submit" class="btn btn-sm btn-outline-excluir"
                                         th:data-confirmar="|Marcar a falta de ${ag.paciente.nome}?|"

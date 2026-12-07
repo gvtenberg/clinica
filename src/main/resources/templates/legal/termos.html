@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/* Página pública de informação (LegalController) */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Termos de uso')}"></head>
+
+<body>
+<main class="container-md py-4">
+    <h1>Termos de uso</h1>
+    <p>Ao se cadastrar, você concorda com as regras abaixo.</p>
+    <ul>
+        <li>Informe dados verdadeiros e mantenha a sua senha em segredo.</li>
+        <li>Cancele ou remarque a consulta se não puder comparecer. Faltas repetidas podem limitar novos agendamentos.</li>
+        <li>O retorno gratuito deve ser marcado até 30 dias após a consulta, com o mesmo médico.</li>
+        <li>Se esquecer a senha, procure a clínica com um documento com foto para receber uma senha temporária.</li>
+        <li>Este sistema é um projeto de aula: não use para atendimento real.</li>
+    </ul>
+    <a class="btn btn-outline-secondary mt-3" th:href="@{/}">Voltar</a>
+</main>
+</body>
+</html>

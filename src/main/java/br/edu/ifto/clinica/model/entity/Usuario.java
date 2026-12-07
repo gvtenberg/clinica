@@ -56,6 +56,14 @@ public class Usuario {
     private boolean ativo = true;
 
     /**
+     * true depois que a clínica redefine a senha (senha temporária): no próximo acesso, a pessoa é levada à tela
+     * de troca de senha e não usa o sistema antes de criar uma nova
+     */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean trocarSenha;
+
+    /**
      * @ManyToMany: um usuário pode ter vários perfis, e um perfil pode pertencer a vários usuários.
      * @JoinTable define a tabela de ligação usuario_perfil e as suas duas chaves estrangeiras
      */
@@ -86,6 +94,8 @@ public class Usuario {
     public void setUsuario(String usuario) { this.usuario = usuario; }
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
+    public boolean isTrocarSenha() { return trocarSenha; }
+    public void setTrocarSenha(boolean trocarSenha) { this.trocarSenha = trocarSenha; }
     public boolean isAtivo() { return ativo; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
     public List<Perfil> getPerfis() { return perfis; }

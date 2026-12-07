@@ -33,6 +33,16 @@ public class SecurityConfiguration {
                         .requestMatchers("/error").permitAll() // Páginas de erro (error/4xx.html, 5xx.html...) também para quem não fez login
                         .requestMatchers("/css/**", "/js/**", "/images/**").permitAll() // O "/" foi retirado daqui para que o visitante seja levado direto à tela de login
 
+                        // Páginas públicas: informações da clínica e recuperação do nome de usuário
+                        .requestMatchers("/privacidade", "/termos", "/contato", "/recuperar").permitAll()
+
+                        // Troca de senha (qualquer pessoa logada) e redefinição de senha pela clínica
+                        .requestMatchers("/trocar-senha").authenticated()
+                        .requestMatchers("/usuarios/redefinir/**").hasAnyRole("SECRETARIO", "ADMIN")
+
+                        // Chamar para a frente: o médico (os seus), o secretário e o administrador
+                        .requestMatchers("/agendamentos/antecipar/**").hasAnyRole("MEDICO", "SECRETARIO", "ADMIN")
+
                         // O paciente pode fazer o próprio cadastro, sem login
                         .requestMatchers("/pacientes/form").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pacientes/save").permitAll()

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--/* Troca de senha obrigatória após uma senha temporária (SenhaController) */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Trocar senha')}"></head>
+
+<body>
+<main class="container-md py-4" style="max-width: 560px">
+    <h1>Crie uma nova senha</h1>
+    <p>Você entrou com uma senha temporária. Crie a sua senha para continuar.</p>
+
+    <div class="alert alert-danger" th:if="${erro}" th:text="${erro}"></div>
+
+    <form th:action="@{/trocar-senha}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="senha">Nova senha</label>
+            <input class="form-control" id="senha" name="senha" type="password" required autofocus autocomplete="new-password" maxlength="50">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="confirmacao">Repita a nova senha</label>
+            <input class="form-control" id="confirmacao" name="confirmacao" type="password" required autocomplete="new-password" maxlength="50">
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar nova senha</button>
+    </form>
+</main>
+</body>
+</html>

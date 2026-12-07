@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<!--/* Página de login (LoginController). O formulário é tratado pelo Spring Security */-->
+<!--/* Página de login (LoginController) com a apresentação da clínica. O formulário é tratado pelo Spring Security */-->
 <html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
 
 <head th:replace="~{fragments/head :: head('Entrar')}"></head>
 
 <body>
-<main class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-sm-10 col-md-7 col-lg-5">
+<main class="container py-4">
+    <div class="row g-4 justify-content-center">
 
+        <div class="col-md-6 col-lg-5">
             <div th:if="${param.error}" class="alert alert-danger">Usuário ou senha inválidos.</div>
             <div th:if="${param.logout}" class="alert alert-success">Você saiu do sistema.</div>
 
@@ -34,10 +34,33 @@
                         </div>
                         <button type="submit" class="btn btn-primary w-100">Entrar</button>
                         <a class="btn btn-outline-primary w-100 mt-2" th:href="@{/pacientes/form}">Cadastre-se como paciente</a>
+                        <div class="text-center mt-3"><a th:href="@{/recuperar}">Esqueci meu usuário ou minha senha</a></div>
                     </form>
                 </div>
             </div>
+        </div>
 
+        <!--/* Apresentação da clínica: médicos e especialidades vêm do banco */-->
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm mb-3">
+                <h2 class="card-header h5">Nossa equipe</h2>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between" th:each="m : ${medicos}">
+                        <span th:text="|Dr.(a) ${m.nome}|"></span>
+                        <span class="text-muted small" th:text="${m.especialidade.descricao}"></span>
+                    </li>
+                </ul>
+            </div>
+            <div class="card shadow-sm">
+                <h2 class="card-header h5">Como chegar</h2>
+                <div class="card-body small">
+                    <p class="mb-1">Quadra 310 Sul, Av. NS-10 esq. Av. LO-05, S/N<br>CEP 77.021-090, Palmas-TO</p>
+                    <p class="mb-2">Atendimento de segunda a sexta-feira.</p>
+                    <a th:href="@{/contato}">Contato e endereço</a> ·
+                    <a th:href="@{/privacidade}">Privacidade</a> ·
+                    <a th:href="@{/termos}">Termos de uso</a>
+                </div>
+            </div>
         </div>
     </div>
 </main>
