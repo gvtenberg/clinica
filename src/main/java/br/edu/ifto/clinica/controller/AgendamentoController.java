@@ -50,7 +50,8 @@ public class AgendamentoController {
      * Para o paciente, a tela já vem com o seu nome. Para o secretário e o administrador, vem a lista de pacientes
      */
     @GetMapping("/form/{idAgenda}")
-    public ModelAndView form(@PathVariable("idAgenda") Long idAgenda, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+    public ModelAndView form(@PathVariable("idAgenda") Long idAgenda, @RequestParam(required = false) Long remarcar,
+                             @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Agenda agenda = agendaRepository.findById(idAgenda).orElse(null);
 
         if(agenda == null || agenda.getSituacao() != Agenda.Situacao.DISPONIVEL){
@@ -68,8 +69,35 @@ public class AgendamentoController {
             model.addAttribute("pacientes", pacienteRepository.findAll());
         }
 
+        // Remarcação: o paciente já vem escolhido (o do agendamento antigo) e o formulário leva o id do antigo
+        if(remarcar != null) {
+            Agendamento antigo = agendamentoRepository.findById(remarcar).orElse(null);
+            if(verificaPermissao(antigo, usuarioLogado) == null) {
+                agendamento.setPaciente(antigo.getPaciente());
+                model.addAttribute("remarcar", remarcar);
+                model.addAttribute("antigo", antigo);
+            }
+        }
+
         model.addAttribute("agendamento", agendamento);
         return new ModelAndView("agendamentos/form", model);
+    }
+
+    /**
+     * Começa a remarcação: leva ao calendário do mesmo médico para escolher o novo horário.
+     * O agendamento antigo só é cancelado (motivo "Remarcado") quando o novo for salvo
+     */
+    @GetMapping("/remarcar/{id}")
+    public ModelAndView remarcar(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails usuarioLogado, RedirectAttributes attributes) {
+        Agendamento agendamento = agendamentoRepository.findById(id).orElse(null);
+        String erro = verificaPermissao(agendamento, usuarioLogado);
+
+        if(erro != null) {
+            attributes.addFlashAttribute("erro", erro);
+            return new ModelAndView("redirect:/agendamentos/list");
+        }
+
+        return new ModelAndView("redirect:/agenda/list?medico=" + agendamento.getAgenda().getMedico().getId() + "&remarcar=" + id);
     }
 
     /**
@@ -78,7 +106,8 @@ public class AgendamentoController {
      * seja enviado no formulário
      */
     @PostMapping("/save")
-    public ModelAndView save(Agendamento agendamento, BindingResult result, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
+    public ModelAndView save(Agendamento agendamento, BindingResult result, @RequestParam(required = false) Long remarcar,
+                             @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model, RedirectAttributes attributes) {
         Agenda agenda = null;
         if(agendamento.getAgenda() != null && agendamento.getAgenda().getId() != null) // O formulário envia só o id do horário, então o horário completo é buscado no banco
             agenda = agendaRepository.findById(agendamento.getAgenda().getId()).orElse(null);
@@ -113,13 +142,27 @@ public class AgendamentoController {
             return new ModelAndView("agendamentos/form", model);
         }
 
+        // Remarcação: o agendamento antigo (do mesmo paciente) é cancelado e o seu horário volta a ficar livre
+        boolean remarcado = false;
+        if(remarcar != null) {
+            Agendamento antigo = agendamentoRepository.findById(remarcar).orElse(null);
+            if(verificaPermissao(antigo, usuarioLogado) == null && antigo.getPaciente().getId().equals(paciente.getId())) {
+                antigo.setSituacao(Agendamento.Situacao.CANCELADO);
+                antigo.setMotivoCancelamento("Remarcado");
+                antigo.getAgenda().setSituacao(Agenda.Situacao.DISPONIVEL);
+                agendaRepository.save(antigo.getAgenda());
+                agendamentoRepository.save(antigo);
+                remarcado = true;
+            }
+        }
+
         agendamento.setSituacao(Agendamento.Situacao.AGENDADO);
         agendamento.setConfirmado(false);
         agenda.setSituacao(Agenda.Situacao.AGENDADO); // O horário sai da lista de livres
 
         agendaRepository.save(agenda);
         agendamentoRepository.save(agendamento);
-        attributes.addFlashAttribute("sucesso", "Agendamento de " + paciente.getNome() + " realizado com sucesso.");
+        attributes.addFlashAttribute("sucesso", (remarcado ? "Agendamento de " + paciente.getNome() + " remarcado com sucesso." : "Agendamento de " + paciente.getNome() + " realizado com sucesso."));
         attributes.addFlashAttribute("acaoUrl", "/agendamentos/list");
         attributes.addFlashAttribute("acaoTexto", "Ver agendamentos");
         return new ModelAndView("redirect:/agendamentos/list");
@@ -130,17 +173,22 @@ public class AgendamentoController {
      * e o secretário e o administrador veem todos
      */
     @GetMapping("/list")
-    public ModelAndView listar(@AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
+    public ModelAndView listar(@RequestParam(defaultValue = "0") int page, @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
         Paciente pacienteLogado = pacienteRepository.findByLogin(usuarioLogado.getUsername());
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
+        List<Agendamento> todos;
 
         if(pacienteLogado != null) {
-            model.addAttribute("agendamentos", agendamentoRepository.findDoPaciente(pacienteLogado.getId()));
+            todos = agendamentoRepository.findDoPaciente(pacienteLogado.getId());
         } else if(medicoLogado != null) {
-            model.addAttribute("agendamentos", agendamentoRepository.findDoMedico(medicoLogado.getId()));
+            todos = agendamentoRepository.findDoMedico(medicoLogado.getId());
         } else {
-            model.addAttribute("agendamentos", agendamentoRepository.findTodos());
+            todos = agendamentoRepository.findTodos();
         }
+
+        Paginacao<Agendamento> pagina = new Paginacao<>(todos, page);
+        model.addAttribute("agendamentos", pagina.getItens());
+        model.addAttribute("pagina", pagina);
 
         return new ModelAndView("agendamentos/list", model);
     }
@@ -241,7 +289,9 @@ public class AgendamentoController {
 
         agendaRepository.save(agendamento.getAgenda());
         agendamentoRepository.save(agendamento);
-        attributes.addFlashAttribute("sucesso", "Agendamento cancelado. O horário voltou a ficar livre");
+        attributes.addFlashAttribute("sucesso", "Agendamento cancelado. O horário voltou a ficar livre.");
+        attributes.addFlashAttribute("acaoUrl", "/agenda/list?medico=" + agendamento.getAgenda().getMedico().getId());
+        attributes.addFlashAttribute("acaoTexto", "Marcar outro horário com este médico");
         return new ModelAndView("redirect:/agendamentos/list");
     }
 

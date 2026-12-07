@@ -15,27 +15,32 @@
     <th:block th:replace="~{fragments/mensagens :: mensagens}"></th:block>
 
     <!--/* Filtros (o médico vê só a própria agenda, por isso não tem filtros). O method="get" coloca os campos na URL */-->
-    <form class="row g-2 align-items-end mb-3" th:action="@{/agenda/list}" method="get" sec:authorize="!hasRole('MEDICO')">
-        <div class="col-sm-5">
+    <form class="row g-2 align-items-end mb-3" th:action="@{/agenda/list}" method="get" sec:authorize="!hasRole('MEDICO')" data-auto-envio>
+        <div class="col-sm-6">
             <label class="form-label" for="especialidade">Especialidade:</label>
             <select class="form-select" id="especialidade" name="especialidade">
                 <option value="">Todas</option>
                 <option th:each="e : ${especialidades}" th:value="${e}" th:text="${e.descricao}" th:selected="${e == especialidade}"></option>
             </select>
         </div>
-        <div class="col-sm-5">
+        <div class="col-sm-6">
             <label class="form-label" for="medico">Médico:</label>
             <select class="form-select" id="medico" name="medico">
                 <option value="">Todos</option>
                 <option th:each="m : ${medicos}" th:value="${m.id}" th:text="|Dr.(a) ${m.nome}|" th:selected="${m.id == medico}"></option>
             </select>
         </div>
-        <div class="col-sm-2">
-            <button type="submit" class="btn btn-primary w-100">Filtrar</button>
-        </div>
+        <noscript><div class="col-12"><button type="submit" class="btn btn-primary">Filtrar</button></div></noscript> <!--/* Os filtros enviam sozinhos (interface.js); o botão só aparece sem JavaScript */-->
+        <input type="hidden" name="remarcar" th:if="${remarcar != null}" th:value="${remarcar}">
         <!--/* Mês que está na tela: o agenda-calendario.js preenche ao trocar de mês, e o filtro volta para ele */-->
         <input type="hidden" id="filtro-data" name="data">
     </form>
+
+    <!--/* Aviso de remarcação: o agendamento antigo só é cancelado quando o novo for confirmado */-->
+    <div class="alert alert-info" th:if="${remarcar != null}">
+        <strong>Remarcando um agendamento.</strong> Escolha o novo horário no calendário; o anterior será cancelado (motivo "Remarcado") ao confirmar.
+        <a class="alert-link ms-2" th:href="@{/agendamentos/list}">Desistir</a>
+    </div>
 
     <!--/* Legenda das cores. A equipe vê também os horários agendados */-->
     <p class="legenda">
@@ -47,7 +52,7 @@
 
     <!--/* O FullCalendar desenha o calendário dentro desta div. Os atributos data- levam a data e os filtros para o agenda-calendario.js
          (o Thymeleaf não escreve o atributo quando o valor é nulo) */-->
-    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}"></div>
+    <div id="calendario" class="mb-4" th:data-data="${data}" th:data-especialidade="${especialidade}" th:data-medico="${medico}" th:data-remarcar="${remarcar}"></div>
 
     <!--/* Janela (modal do Bootstrap) com os detalhes do horário clicado. O JavaScript preenche os textos e os endereços */-->
     <div class="modal fade" id="detalhes" tabindex="-1" aria-labelledby="detalhes-titulo" aria-hidden="true">
@@ -69,8 +74,14 @@
                 </div>
                 <div class="modal-footer">
                     <!--/* Cada botão só existe para os perfis que podem usá-lo. O JavaScript mostra só os que valem para o horário */-->
+                    <!--/* O paciente confirma ali mesmo (um clique); a equipe vai à tela em que escolhe o paciente */-->
+                    <form class="detalhe-livre" id="form-agendar" th:action="@{/agendamentos/save}" method="post" sec:authorize="hasRole('PACIENTE')">
+                        <input type="hidden" name="agenda.id" id="agendar-agenda-id">
+                        <input type="hidden" name="remarcar" th:if="${remarcar != null}" th:value="${remarcar}">
+                        <button type="submit" class="btn btn-primary">Confirmar agendamento</button>
+                    </form>
                     <a class="btn btn-primary detalhe-livre" id="botao-agendar" href="#"
-                       sec:authorize="hasAnyRole('PACIENTE', 'SECRETARIO', 'ADMIN')">Agendar</a>
+                       sec:authorize="hasAnyRole('SECRETARIO', 'ADMIN')">Agendar</a>
                     <form class="detalhe-livre" id="form-excluir" th:action="@{/agenda/remove/0}" method="post"
                           sec:authorize="hasAnyRole('MEDICO', 'SECRETARIO', 'ADMIN')">
                         <button type="submit" class="btn btn-outline-excluir">Excluir horário</button>

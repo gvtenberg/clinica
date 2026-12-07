@@ -13,6 +13,10 @@
 
         <!--/* O id do horário escolhido vai em um campo escondido, e os dados do horário aparecem só para leitura */-->
         <input type="hidden" th:field="*{agenda.id}">
+        <input type="hidden" name="remarcar" th:if="${remarcar != null}" th:value="${remarcar}">
+
+        <div class="alert alert-info" th:if="${antigo != null}"
+             th:text="|Remarcação: o agendamento de ${antigo.agenda.dataFormatada}, ${#temporals.format(antigo.agenda.horario, 'HH:mm')} será cancelado ao confirmar este.|"></div>
 
         <div class="row">
             <div class="col-md-6 mb-3">
@@ -33,7 +37,9 @@
 
             <!--/* Secretário e administrador escolhem o paciente */-->
             <div class="col-md-6 mb-3" th:if="${pacientes != null}">
-                <label class="form-label" for="lista-pacientes">Paciente:</label>
+                <label class="form-label" for="busca-lista">Paciente:</label>
+                <!--/* Busca por nome ou CPF: o interface.js esconde as opções que não combinam (data-filtra-lista) */-->
+                <input class="form-control mb-1" id="busca-lista" type="search" placeholder="Buscar por nome ou CPF" data-filtra-lista="lista-pacientes" autocomplete="off">
                 <select class="form-select" id="lista-pacientes" th:field="*{paciente.id}" th:errorclass="is-invalid" required>
                     <option value="" hidden>Selecione um paciente...</option>
                     <option th:each="p : ${pacientes}" th:value="${p.id}" th:text="|${p.nome} (CPF ${p.cpf})|"></option>

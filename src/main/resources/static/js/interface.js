@@ -78,6 +78,25 @@ document.addEventListener('DOMContentLoaded', function () {
     if (primeiro !== null && document.activeElement === document.body)
         primeiro.focus();
 
+    // 7. Busca dentro de uma lista (select): o campo com data-filtra-lista="id-do-select" esconde as opções que não
+    // contêm o texto (nome ou CPF, com ou sem pontos). Se sobrar só uma, ela já fica escolhida
+    document.querySelectorAll('[data-filtra-lista]').forEach(function (campo) {
+        const lista = document.getElementById(campo.dataset.filtraLista);
+        campo.addEventListener('input', function () {
+            const texto = campo.value.toLowerCase().trim();
+            const numeros = texto.replace(/\D/g, '');
+            let visiveis = [];
+            Array.from(lista.options).forEach(function (opcao) {
+                if (opcao.value === '') return; // A opção "Selecione..." não entra na busca
+                const conteudo = opcao.textContent.toLowerCase();
+                const combina = texto === '' || conteudo.includes(texto) || (numeros !== '' && conteudo.replace(/\D/g, '').includes(numeros));
+                opcao.hidden = !combina;
+                if (combina) visiveis.push(opcao);
+            });
+            if (visiveis.length === 1 && texto !== '') lista.value = visiveis[0].value;
+        });
+    });
+
     // 3. Clique duplo. O evento submit só acontece depois que o navegador aceitou os campos (required etc.)
     document.querySelectorAll('form').forEach(function (formulario) {
         formulario.addEventListener('submit', function () {

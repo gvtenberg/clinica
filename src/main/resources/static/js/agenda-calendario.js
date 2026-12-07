@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const dataInicial = div.dataset.data;
     const especialidade = div.dataset.especialidade;
     const medico = div.dataset.medico;
+    const remarcar = div.dataset.remarcar; // Id do agendamento sendo remarcado (ausente no uso normal)
 
     // Endereço dos eventos com os filtros. O FullCalendar acrescenta start e end sozinho
     const filtros = new URLSearchParams();
@@ -77,7 +78,9 @@ document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('.detalhe-agendado').forEach(el => el.classList.toggle('d-none', livre));
 
             const agendar = document.getElementById('botao-agendar');
-            if (agendar) agendar.href = '/agendamentos/form/' + e.id;
+            if (agendar) agendar.href = '/agendamentos/form/' + e.id + (remarcar ? '?remarcar=' + remarcar : '');
+            const agendarId = document.getElementById('agendar-agenda-id');
+            if (agendarId) agendarId.value = e.id;
             const excluir = document.getElementById('form-excluir');
             if (excluir) excluir.action = '/agenda/remove/' + e.id;
 

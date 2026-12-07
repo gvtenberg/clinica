@@ -1,0 +1,17 @@
+<!--/* Navegação das listas paginadas (classe Paginacao). Só aparece com mais de uma página.
+       Os links levam só "?page=N", então o navegador mantém o endereço atual.
+       Uso: <th:block th:replace="~{fragments/paginacao :: paginacao}"></th:block> (o controller envia "pagina") */-->
+<nav th:fragment="paginacao" th:if="${pagina != null and pagina.totalPaginas > 1}" aria-label="Páginas da lista">
+    <ul class="pagination justify-content-center mb-1">
+        <li class="page-item" th:classappend="${pagina.pagina == 0} ? 'disabled'">
+            <a class="page-link" th:href="@{''(page=${pagina.pagina - 1})}">« Anterior</a>
+        </li>
+        <li class="page-item" th:each="n : ${#numbers.sequence(0, pagina.totalPaginas - 1)}" th:if="${n == 0 or n == pagina.totalPaginas - 1 or (n >= pagina.pagina - 2 and n <= pagina.pagina + 2)}" th:classappend="${n == pagina.pagina} ? 'active'">
+            <a class="page-link" th:href="@{''(page=${n})}" th:text="${n + 1}"></a>
+        </li>
+        <li class="page-item" th:classappend="${pagina.pagina == pagina.totalPaginas - 1} ? 'disabled'">
+            <a class="page-link" th:href="@{''(page=${pagina.pagina + 1})}">Próxima »</a>
+        </li>
+    </ul>
+    <p class="text-center small text-muted" th:text="|Mostrando ${pagina.primeiro}–${pagina.ultimo} de ${pagina.total}|"></p>
+</nav>

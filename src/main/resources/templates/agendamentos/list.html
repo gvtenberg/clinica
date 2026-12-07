@@ -63,6 +63,7 @@
                                 <form th:action="@{/agendamentos/confirmar/{id}(id=${ag.id})}" method="post" th:unless="${ag.confirmado}">
                                     <button type="submit" class="btn btn-sm btn-outline-consultas">Confirmar presença</button>
                                 </form>
+                                <a class="btn btn-sm btn-outline-editar" th:href="@{/agendamentos/remarcar/{id}(id=${ag.id})}">Remarcar</a>
                                 <a class="btn btn-sm btn-outline-excluir" th:href="@{/agendamentos/cancelar/{id}(id=${ag.id})}">Cancelar agendamento</a>
                             </th:block>
                         </div>
@@ -75,6 +76,8 @@
             </table>
         </div>
     </div>
+
+    <th:block th:replace="~{fragments/paginacao :: paginacao}"></th:block>
 
     <p th:if="${#lists.isEmpty(agendamentos)}">
         Nenhum agendamento.

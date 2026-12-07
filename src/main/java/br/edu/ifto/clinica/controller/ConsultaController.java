@@ -51,8 +51,10 @@ public class ConsultaController {
      * Lista todas as consultas, da mais antiga para a mais recente
      */
     @GetMapping("/list")
-    public ModelAndView listar(ModelMap model) {
-        model.addAttribute("consultas", consultaRepository.findTodas());
+    public ModelAndView listar(@RequestParam(defaultValue = "0") int page, ModelMap model) {
+        Paginacao<Consulta> pagina = new Paginacao<>(consultaRepository.findTodas(), page);
+        model.addAttribute("consultas", pagina.getItens());
+        model.addAttribute("pagina", pagina);
         return new ModelAndView("consultas/list", model);
     }
 

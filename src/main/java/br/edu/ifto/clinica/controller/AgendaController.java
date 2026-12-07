@@ -65,6 +65,7 @@ public class AgendaController {
     public ModelAndView listar(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate data,
                                @RequestParam(required = false) Medico.Especialidade especialidade,
                                @RequestParam(required = false) Long medico,
+                               @RequestParam(required = false) Long remarcar,
                                @AuthenticationPrincipal UserDetails usuarioLogado, ModelMap model) {
 
         Medico medicoLogado = medicoRepository.findByLogin(usuarioLogado.getUsername());
@@ -82,6 +83,7 @@ public class AgendaController {
         model.addAttribute("data", data != null ? data : LocalDate.now());
         model.addAttribute("especialidade", especialidade);
         model.addAttribute("medico", medico);
+        model.addAttribute("remarcar", remarcar); // Id do agendamento que está sendo remarcado (null no uso normal)
         model.addAttribute("especialidades", Medico.Especialidade.values());
         model.addAttribute("medicos", medicos);
 

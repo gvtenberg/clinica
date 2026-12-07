@@ -107,7 +107,11 @@ public class HomeController {
     private void agendaDoDia(Medico medicoLogado, LocalDate hoje, LocalDate dia, String situacao, Long medico,
                              String busca, String ordem, String dir, ModelMap model) {
         LocalDate data = (dia != null) ? dia : hoje;
-        String sit = situacao != null && List.of("confirmado", "naoconfirmado", "realizado", "faltou").contains(situacao) ? situacao : "todos";
+        // Padrão: as próximas consultas. Em um dia que já passou não há "próximas", então mostra todas
+        String sit = situacao != null && List.of("proximas", "atrasados", "naoconfirmado", "realizado", "faltou", "todos").contains(situacao) ? situacao : "proximas";
+        if(sit.equals("proximas") && data.isBefore(hoje))
+            sit = "todos";
+        final String filtro = sit;
         String col = ordem != null && List.of("hora", "medico", "paciente", "situacao").contains(ordem) ? ordem : "hora";
         boolean desc = "desc".equals(dir);
         String texto = (busca == null) ? "" : busca.trim();
@@ -126,10 +130,13 @@ public class HomeController {
             base = base.stream().filter(a -> a.getPaciente().getNome().toLowerCase().contains(texto.toLowerCase())).toList();
 
         // Cartões de resumo (contam a lista base, sem o filtro de situação)
-        int confirmados = 0, naoConfirmados = 0, chegaram = 0, faltaram = 0;
+        int proximas = 0, atrasados = 0, naoConfirmados = 0, chegaram = 0, faltaram = 0;
         for(Agendamento a : base) {
             switch(a.getSituacao()) {
-                case AGENDADO -> { if(a.isConfirmado()) confirmados++; else naoConfirmados++; }
+                case AGENDADO -> {
+                    if(a.isJaComecou()) atrasados++; else proximas++;
+                    if(!a.isConfirmado()) naoConfirmados++;
+                }
                 case REALIZADO -> chegaram++;
                 case FALTOU -> faltaram++;
                 default -> { }
@@ -145,8 +152,9 @@ public class HomeController {
                     break;
                 }
 
-        List<Agendamento> lista = new ArrayList<>(base.stream().filter(a -> switch(sit) {
-            case "confirmado" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && a.isConfirmado();
+        List<Agendamento> lista = new ArrayList<>(base.stream().filter(a -> switch(filtro) {
+            case "proximas" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isJaComecou();
+            case "atrasados" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && a.isJaComecou();
             case "naoconfirmado" -> a.getSituacao() == Agendamento.Situacao.AGENDADO && !a.isConfirmado();
             case "realizado" -> a.getSituacao() == Agendamento.Situacao.REALIZADO;
             case "faltou" -> a.getSituacao() == Agendamento.Situacao.FALTOU;
@@ -175,10 +183,11 @@ public class HomeController {
         model.addAttribute("medicoAtual", medico);
         model.addAttribute("proximoId", proximoId);
         model.addAttribute("total", base.size());
-        model.addAttribute("confirmados", confirmados);
+        model.addAttribute("proximas", proximas);
+        model.addAttribute("atrasados", atrasados);
         model.addAttribute("naoConfirmados", naoConfirmados);
         model.addAttribute("chegaram", chegaram);
         model.addAttribute("faltaram", faltaram);
-        model.addAttribute("filtrado", !"todos".equals(sit) || !texto.isEmpty() || medico != null);
+        model.addAttribute("filtrado", !"proximas".equals(sit) || !texto.isEmpty() || medico != null);
     }
 }
