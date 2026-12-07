@@ -18,4 +18,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
      * Busca a conta pelo nome de usuário. Usada no login e para impedir nomes de usuário repetidos
      */
     Usuario findByUsuario(String usuario);
+
+    /**
+     * Busca a conta pelo código do link de redefinição de senha enviado por e-mail
+     */
+    Usuario findByTokenRedefinicao(String tokenRedefinicao);
 }

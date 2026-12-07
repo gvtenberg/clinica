@@ -64,6 +64,14 @@ public class Usuario {
     private boolean trocarSenha;
 
     /**
+     * Código aleatório do link de redefinição de senha ("Esqueci minha senha") e até quando ele vale.
+     * Depois de usado ou vencido, volta a ser nulo
+     */
+    @Column(length = 64)
+    private String tokenRedefinicao;
+    private java.time.LocalDateTime tokenValidoAte;
+
+    /**
      * @ManyToMany: um usuário pode ter vários perfis, e um perfil pode pertencer a vários usuários.
      * @JoinTable define a tabela de ligação usuario_perfil e as suas duas chaves estrangeiras
      */
@@ -94,6 +102,10 @@ public class Usuario {
     public void setUsuario(String usuario) { this.usuario = usuario; }
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
+    public String getTokenRedefinicao() { return tokenRedefinicao; }
+    public void setTokenRedefinicao(String tokenRedefinicao) { this.tokenRedefinicao = tokenRedefinicao; }
+    public java.time.LocalDateTime getTokenValidoAte() { return tokenValidoAte; }
+    public void setTokenValidoAte(java.time.LocalDateTime tokenValidoAte) { this.tokenValidoAte = tokenValidoAte; }
     public boolean isTrocarSenha() { return trocarSenha; }
     public void setTrocarSenha(boolean trocarSenha) { this.trocarSenha = trocarSenha; }
     public boolean isAtivo() { return ativo; }

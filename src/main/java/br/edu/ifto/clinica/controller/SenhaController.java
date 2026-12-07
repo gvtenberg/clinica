@@ -64,7 +64,81 @@ public class SenhaController {
         }
 
         model.addAttribute("usuarioEncontrado", pessoa.getUsuario().getUsuario());
+
+        // Com e-mail cadastrado: gera o link de redefinição (vale 1 hora) e o envia. Sem e-mail, só a orientação de ir à clínica
+        String email = pessoa.getEmail();
+        if(email != null && !email.isBlank()) {
+            Usuario usuario = pessoa.getUsuario();
+            usuario.setTokenRedefinicao(java.util.UUID.randomUUID().toString().replace("-", ""));
+            usuario.setTokenValidoAte(java.time.LocalDateTime.now().plusHours(1));
+            usuarioRepository.save(usuario);
+            enviaEmail(email, "http://localhost:8080/redefinir-senha?token=" + usuario.getTokenRedefinicao());
+            model.addAttribute("emailMascarado", mascara(email));
+        }
         return new ModelAndView("recuperar", model);
+    }
+
+    /**
+     * Envio do e-mail. O sistema ainda não tem servidor de e-mail (SMTP) configurado: por enquanto o link aparece
+     * no console do servidor. Para enviar de verdade, troque o conteúdo deste método pelo JavaMailSender do Spring
+     */
+    private void enviaEmail(String destino, String link) {
+        System.out.println("[E-MAIL] Para: " + destino + " | Link para redefinir a senha (vale 1 hora): " + link);
+    }
+
+    /** Mostra só o começo do e-mail (ex.: an***@email.com) para não expor o endereço inteiro na tela */
+    private String mascara(String email) {
+        int arroba = email.indexOf('@');
+        if(arroba < 1)
+            return email;
+        return email.substring(0, Math.min(2, arroba)) + "***" + email.substring(arroba);
+    }
+
+    /**
+     * Abre o link recebido por e-mail: se o código for válido, mostra o formulário da nova senha
+     */
+    @GetMapping("/redefinir-senha")
+    public ModelAndView redefinirForm(@RequestParam(required = false) String token, ModelMap model) {
+        model.addAttribute("token", token);
+        if(usuarioDoToken(token) == null)
+            model.addAttribute("erro", "Este link é inválido ou já venceu. Peça um novo em \"Esqueci meu usuário ou minha senha\".");
+        return new ModelAndView("redefinir-senha", model);
+    }
+
+    @PostMapping("/redefinir-senha")
+    public ModelAndView redefinirSenha(@RequestParam(required = false) String token, @RequestParam(required = false) String senha,
+                                       @RequestParam(required = false) String confirmacao, ModelMap model, RedirectAttributes attributes) {
+        Usuario usuario = usuarioDoToken(token);
+        model.addAttribute("token", token);
+        if(usuario == null) {
+            model.addAttribute("erro", "Este link é inválido ou já venceu. Peça um novo em \"Esqueci meu usuário ou minha senha\".");
+            return new ModelAndView("redefinir-senha", model);
+        }
+        if(senha == null || senha.length() < 4 || senha.length() > 50) {
+            model.addAttribute("erro", "A nova senha deve ter de 4 a 50 caracteres");
+            return new ModelAndView("redefinir-senha", model);
+        }
+        if(!senha.equals(confirmacao)) {
+            model.addAttribute("erro", "A confirmação não é igual à nova senha");
+            return new ModelAndView("redefinir-senha", model);
+        }
+
+        usuario.setSenha(passwordEncoder.encode(senha));
+        usuario.setTrocarSenha(false);
+        usuario.setTokenRedefinicao(null); // O link só vale uma vez
+        usuario.setTokenValidoAte(null);
+        usuarioRepository.save(usuario);
+        attributes.addFlashAttribute("sucesso", "Senha alterada com sucesso. Entre com a nova senha.");
+        return new ModelAndView("redirect:/login");
+    }
+
+    private Usuario usuarioDoToken(String token) {
+        if(token == null || token.isBlank())
+            return null;
+        Usuario usuario = usuarioRepository.findByTokenRedefinicao(token);
+        if(usuario == null || usuario.getTokenValidoAte() == null || usuario.getTokenValidoAte().isBefore(java.time.LocalDateTime.now()))
+            return null;
+        return usuario;
     }
 
     /**

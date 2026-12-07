@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!--/* Nova senha pelo link enviado por e-mail (SenhaController) */-->
+<html th:replace="~{fragments/layout :: layout(~{::head},~{::main})}">
+
+<head th:replace="~{fragments/head :: head('Redefinir senha')}"></head>
+
+<body>
+<main class="container-md py-4" style="max-width: 560px">
+    <h1>Redefinir senha</h1>
+
+    <div class="alert alert-danger" th:if="${erro}" th:text="${erro}"></div>
+
+    <form th:action="@{/redefinir-senha}" method="post" th:if="${erro == null or token != null}">
+        <input type="hidden" name="token" th:value="${token}">
+        <div class="mb-3">
+            <label class="form-label" for="senha">Nova senha</label>
+            <input class="form-control" id="senha" name="senha" type="password" required autofocus autocomplete="new-password" maxlength="50">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="confirmacao">Repita a nova senha</label>
+            <input class="form-control" id="confirmacao" name="confirmacao" type="password" required autocomplete="new-password" maxlength="50">
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar nova senha</button>
+    </form>
+    <a class="btn btn-outline-secondary mt-3" th:href="@{/login}">Voltar ao login</a>
+</main>
+</body>
+</html>

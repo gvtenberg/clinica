@@ -34,7 +34,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/css/**", "/js/**", "/images/**").permitAll() // O "/" foi retirado daqui para que o visitante seja levado direto à tela de login
 
                         // Páginas públicas: informações da clínica e recuperação do nome de usuário
-                        .requestMatchers("/privacidade", "/termos", "/contato", "/recuperar").permitAll()
+                        .requestMatchers("/privacidade", "/termos", "/contato", "/recuperar", "/redefinir-senha").permitAll()
 
                         // Troca de senha (qualquer pessoa logada) e redefinição de senha pela clínica
                         .requestMatchers("/trocar-senha").authenticated()
